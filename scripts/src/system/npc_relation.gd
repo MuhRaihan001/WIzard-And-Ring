@@ -45,6 +45,7 @@ var _memories: Dictionary = {}        # "Han::Bram" / "Rein::Bram" -> Array[Stri
 var _daily_gain_day: Dictionary = {}  # "Han::Bram" / "Rein::Bram" -> int
 var _question_cursor: Dictionary = {} # "Han::Bram" / "Rein::Bram" -> int
 var active_request: Dictionary = {}   # {npc_id, title, target_count, progress, reward_gold, reward_resource, reward_qty}
+var enemy_respawn_at: Dictionary = {} # spawn_id -> unix timestamp (float) when enemy may respawn
 
 
 func _ready() -> void:
@@ -561,6 +562,25 @@ func _get_prompt_pool(role: String, tier: Tier, is_approach: bool) -> Array:
 			]
 
 
+## Records that an enemy with [param spawn_id] died and cannot respawn until [param cooldown_seconds] pass.
+func register_enemy_death(spawn_id: String, cooldown_seconds: float) -> void:
+	if spawn_id == "" or cooldown_seconds <= 0.0:
+		return
+	enemy_respawn_at[spawn_id] = Time.get_unix_time_from_system() + cooldown_seconds
+	save_game(false)
+
+
+## Returns remaining seconds until [param spawn_id] may respawn (0.0 if ready to be alive).
+func get_enemy_respawn_remaining(spawn_id: String) -> float:
+	if spawn_id == "" or not enemy_respawn_at.has(spawn_id):
+		return 0.0
+	var rem := float(enemy_respawn_at[spawn_id]) - Time.get_unix_time_from_system()
+	if rem <= 0.0:
+		enemy_respawn_at.erase(spawn_id)
+		return 0.0
+	return rem
+
+
 # ---------------------------------------------------------------------------
 # Persistent JSON Save / Load (`user://save_data.json`)
 # ---------------------------------------------------------------------------
@@ -573,6 +593,7 @@ func save_game(show_toast: bool = false) -> void:
 		"memories": _memories,
 		"daily_gain_day": _daily_gain_day,
 		"active_request": active_request,
+		"enemy_respawn_at": enemy_respawn_at,
 		"gold": PlayerInventory.gold,
 		"items": PlayerInventory.items,
 		"equipped_weapon_bonus": PlayerInventory.equipped_weapon_bonus,
@@ -611,6 +632,8 @@ func load_game() -> void:
 		_daily_gain_day = parsed["daily_gain_day"]
 	if parsed.get("active_request") is Dictionary:
 		active_request = parsed["active_request"]
+	if parsed.get("enemy_respawn_at") is Dictionary:
+		enemy_respawn_at = parsed["enemy_respawn_at"]
 
 	if parsed.has("gold"):
 		PlayerInventory.gold = int(parsed["gold"])

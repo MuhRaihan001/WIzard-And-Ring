@@ -95,6 +95,7 @@ func try_start_raid() -> bool:
 		enemy.global_position = spawn_pos
 		enemy.detection_radius = 420.0
 		enemy.leash_radius = 600.0
+		enemy.can_respawn = false
 		enemy.enemy_name = "Goblin Penyerbu" if (i % 2 == 1) else "Slime Penyerbu"
 		map_root.add_child(enemy)
 		_active_raiders.append(enemy)

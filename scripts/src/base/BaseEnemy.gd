@@ -21,12 +21,16 @@ signal health_changed(current_health: float, max_hp: float)
 @export var player_hit_range: float = 40.0
 @export var show_hp_bar_always: bool = false
 @export var knockback_resistance: float = 0.0
+@export var respawn_cooldown: float = 45.0
+@export var can_respawn: bool = true
 
 var health: float = 50.0
 var poise: float = 45.0
 var is_staggered: bool = false
 var _stagger_timer: float = 0.0
 var _poise_regen_delay: float = 0.0
+var _spawn_id: String = ""
+var _respawn_timer: float = 0.0
 
 # Elemental statuses for Form Combo Synergies!
 var frozen_timer: float = 0.0
@@ -70,9 +74,36 @@ func _ready() -> void:
 		if not animated_sprite.animation_finished.is_connected(_on_animation_finished):
 			animated_sprite.animation_finished.connect(_on_animation_finished)
 
+	# Compute persistent spawn ID so reloading the map respects remaining respawn cooldown!
+	_spawn_id = _compute_spawn_id()
+	if can_respawn:
+		var rem := NpcRelation.get_enemy_respawn_remaining(_spawn_id)
+		if rem > 0.0:
+			state = State.DEAD
+			health = 0.0
+			_respawn_timer = rem
+			visible = false
+			if collision:
+				collision.set_deferred("disabled", true)
+
+
+func _compute_spawn_id() -> String:
+	var map_key := "world"
+	var p := get_parent()
+	while p:
+		if p.scene_file_path != "" and p != get_tree().current_scene:
+			map_key = p.scene_file_path.get_file()
+			break
+		p = p.get_parent()
+	return "%s::%s" % [map_key, name]
+
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
+		if can_respawn and _respawn_timer > 0.0:
+			_respawn_timer -= delta
+			if _respawn_timer <= 0.0:
+				_respawn()
 		return
 
 	if TextBox.is_active or ShopUI.is_open():
@@ -412,6 +443,10 @@ func _die() -> void:
 	CombatFX.spawn_floating_title(global_position + Vector2(0, -24), loot_label, Color(1.0, 0.88, 0.28))
 	NpcRelation.notify_enemy_killed(enemy_name)
 
+	if can_respawn:
+		_respawn_timer = respawn_cooldown
+		NpcRelation.register_enemy_death(_spawn_id, respawn_cooldown)
+
 	# Dramatic defeat burst (extra big for Mini-Boss / KingSlime!)
 	if show_hp_bar_always:
 		CombatFX.hitstop(0.11)
@@ -429,12 +464,41 @@ func _die() -> void:
 	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.sprite_frames.has_animation("death"):
 		animated_sprite.play("death")
 	else:
-		queue_free()
+		if can_respawn:
+			visible = false
+		else:
+			queue_free()
+
+
+func _respawn() -> void:
+	global_position = home_position
+	health = max_health
+	poise = max_poise
+	is_staggered = false
+	frozen_timer = 0.0
+	wet_timer = 0.0
+	burn_timer = 0.0
+	curse_timer = 0.0
+	_attack_cd_timer = 0.0
+	target = null
+	velocity = Vector2.ZERO
+	modulate = _base_modulate
+	state = State.IDLE
+	visible = true
+	if collision:
+		collision.set_deferred("disabled", false)
+	_play_anim("idle")
+	health_changed.emit(health, max_health)
+	queue_redraw()
+	CombatFX.spawn_shockwave(global_position, 28.0, Color(0.85, 0.45, 1.0), 0.32, 2.5)
 
 
 func _on_animation_finished() -> void:
 	if state == State.DEAD:
-		queue_free()
+		if can_respawn:
+			visible = false
+		else:
+			queue_free()
 	elif state == State.ATTACK:
 		state = State.CHASE if is_instance_valid(target) else State.IDLE
 

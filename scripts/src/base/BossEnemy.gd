@@ -8,13 +8,25 @@ var _boss_bar_shown: bool = false
 var _skill_cd_timer: float = 2.4
 var _is_casting_boss_skill: bool = false
 var _skill_index: int = 0
+var _base_boss_speed: float = 55.0
 
 
 func _ready() -> void:
 	max_poise = 120.0
+	respawn_cooldown = 120.0
+	_base_boss_speed = speed
 	super._ready()
 	show_hp_bar_always = true
 	knockback_resistance = 0.78
+
+
+func _respawn() -> void:
+	is_enraged = false
+	_boss_bar_shown = false
+	_is_casting_boss_skill = false
+	_skill_cd_timer = 2.4
+	speed = _base_boss_speed
+	super._respawn()
 
 
 func _exit_tree() -> void:
