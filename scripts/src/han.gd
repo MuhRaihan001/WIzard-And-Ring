@@ -1,39 +1,56 @@
 extends BaseCharacter
+class_name HanCharacter
+## Playable character: Han (Ring Magician).
 
-@onready var red_ring: Button = $"../ring_list/CanvasLayer/MarginContainer/background/RedRing"
-@onready var blue_ring: Button = $"../ring_list/CanvasLayer/MarginContainer/background/BlueRing"
-@onready var yellow_ring: Button = $"../ring_list/CanvasLayer/MarginContainer/background/YellowRing"
-@onready var black_ring: Button = $"../ring_list/CanvasLayer/MarginContainer/background/BlackRing"
-@onready var pink_ring: Button = $"../ring_list/CanvasLayer/MarginContainer/background/PinkRing"
-@onready var select_ring: CanvasLayer = $"../ring_list/CanvasLayer"
+@onready var ring_list: Control = get_node_or_null("../ring_list")
 
-var have_red_ring: bool = true
-var have_blue_ring: bool = true
-var have_yellow_ring: bool = true
-var have_black_ring: bool = true
-var have_pink_ring: bool = true
+var unlocked_rings: Dictionary = {
+	"RedRing": true,
+	"BlueRing": true,
+	"YellowRing": true,
+	"BlackRing": true,
+	"PinkRing": true,
+}
+
 
 func _character_ready() -> void:
 	allow_transform(true)
-	have_red_ring = true
-	Camera.set_camera($"Camera2D")
-	_update_ring_visibility()
+	var cam := get_node_or_null("Camera2D") as Camera2D
+	if cam:
+		Camera.set_camera(cam)
+	call_deferred("_sync_ring_visibility")
 
-func _update_ring_visibility() -> void:
-	red_ring.visible = have_red_ring
-	blue_ring.visible = have_blue_ring
-	yellow_ring.visible = have_yellow_ring
-	black_ring.visible = have_black_ring
-	pink_ring.visible = have_pink_ring
+
+## Unlocks or locks a transformation ring by button name (e.g. `"RedRing"`).
+func set_ring_unlocked(ring_name: String, unlocked: bool) -> void:
+	unlocked_rings[ring_name] = unlocked
+	if ring_list and ring_list.has_method("set_ring_visible"):
+		ring_list.set_ring_visible(ring_name, unlocked)
+
+
+## Returns true if Han currently owns [param ring_name].
+func has_ring(ring_name: String) -> bool:
+	return bool(unlocked_rings.get(ring_name, false))
+
+
+func _sync_ring_visibility() -> void:
+	if not ring_list or not ring_list.has_method("set_ring_visible"):
+		return
+	for ring_name in unlocked_rings:
+		ring_list.set_ring_visible(ring_name, unlocked_rings[ring_name])
+
 
 func can_attack() -> bool:
 	return true
 
+
 func handle_special_input() -> bool:
+	if not ring_list:
+		return false
 	if Input.is_action_just_pressed("ui_focus_next"):
-		select_ring.visible = not select_ring.visible
+		ring_list.toggle()
 		return true
-	elif Input.is_action_just_pressed("ui_cancel"):
-		select_ring.visible = false
+	if Input.is_action_just_pressed("ui_cancel") and ring_list.is_open():
+		ring_list.close()
 		return true
 	return false

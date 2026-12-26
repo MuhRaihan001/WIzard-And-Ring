@@ -1,15 +1,18 @@
 extends Control
+class_name ChangeCharacterController
+## Manages switching control and camera between playable party members.
+
 @onready var node_2d: Node2D = $".."
 @onready var canvas_layer: CanvasLayer = $CanvasLayer
 @onready var char_1: Button = $CanvasLayer/char1
 @onready var char_2: Button = $CanvasLayer/char2
-@onready var han: CharacterBody2D = $"../player"
-@onready var rein: CharacterBody2D = $"../Rein"
+@onready var han: BaseCharacter = $"../player"
+@onready var rein: BaseCharacter = $"../Rein"
 
-var current_char: CharacterBody2D
+var current_char: BaseCharacter
 var is_transitioning: bool = false
 var target_position: Vector2
-var target_char: CharacterBody2D
+var target_char: BaseCharacter
 
 signal character_changed(new_player: BaseCharacter)
 signal main_char(char: BaseCharacter)
@@ -17,108 +20,112 @@ signal main_char(char: BaseCharacter)
 const TRANSITION_SPEED: float = 300.0
 const TRANSITION_THRESHOLD: float = 5.0
 
+
 func _ready() -> void:
-	char_1.pressed.connect(_on_char1_pressed)
-	char_2.pressed.connect(_on_char2_pressed)
-	
+	char_1.pressed.connect(func() -> void: switch_to(han))
+	char_2.pressed.connect(func() -> void: switch_to(rein))
+
 	current_char = han
 	character_changed.emit(han)
 	main_char.emit(han)
 	_activate_character(han)
 	_deactivate_character(rein)
 
-func _on_char1_pressed() -> void:
-	if current_char == han or is_transitioning:
-		return
-	
-	if rein.is_transformed and rein.get_current_form() != null:
-		han.transform_back(rein.get_current_form())
-	
-	han.is_attacking = false
-	_deactivate_character(rein)
-	_start_transition(han.global_position, han)
 
-func _on_char2_pressed() -> void:
-	if current_char == rein or is_transitioning:
-		return
-	
-	if han.is_transformed and han.get_current_form() != null:
-		han.transform_back(han.get_current_form())
-	
-	_deactivate_character(han)
-	_start_transition(rein.global_position, rein)
+## Returns the currently active base character.
+func get_current_character() -> BaseCharacter:
+	return current_char
 
-func _start_transition(position: Vector2, character: CharacterBody2D) -> void:
-	Camera.return_camera_to_normal_state(true)
+
+## Returns true while a camera transition between characters is in progress.
+func is_busy() -> bool:
+	return is_transitioning
+
+
+## Smoothly switches control and camera to [param next_char].
+## Automatically reverts any active transformation form first.
+func switch_to(next_char: BaseCharacter) -> void:
+	if not is_instance_valid(next_char) or next_char == current_char or is_transitioning:
+		return
 
 	canvas_layer.visible = false
 	node_2d.can_open_menu = false
-	
-	if rein.is_transformed:
-		rein.transform_back(rein.form)
-	
 	is_transitioning = true
-	target_position = position
-	target_char = character
+
+	# Safely revert active character's form before switching
+	if is_instance_valid(current_char) and current_char.is_transformed:
+		await current_char.transform_back(current_char.get_current_form())
+
+	next_char.is_attacking = false
+	_deactivate_character(current_char)
+
+	Camera.return_camera_to_normal_state(true)
+	target_position = next_char.global_position
+	target_char = next_char
+
 
 func _process(delta: float) -> void:
-	if not is_transitioning:
+	if not is_transitioning or not is_instance_valid(target_char):
 		return
-	
 	_update_camera_transition(delta)
 
+
 func _update_camera_transition(delta: float) -> void:
-	var camera = Camera.get_camera()
-	if not camera:
+	var cam := Camera.get_camera()
+	if not cam:
+		_complete_transition()
 		return
-	
-	var distance: float = camera.global_position.distance_to(target_position)
-	
+
+	var distance := cam.global_position.distance_to(target_position)
 	if distance > TRANSITION_THRESHOLD:
-		var direction: Vector2 = (target_position - camera.global_position).normalized()
-		camera.global_position += direction * TRANSITION_SPEED * delta
+		var direction := (target_position - cam.global_position).normalized()
+		cam.global_position += direction * TRANSITION_SPEED * delta
 	else:
 		_complete_transition()
 
+
 func _complete_transition() -> void:
-	var camera = Camera.get_camera()
-	if not camera:
-		return
-	
-	camera.global_position = target_position
-	
-	var old_char: CharacterBody2D = current_char
+	var cam := Camera.get_camera()
+	var old_char := current_char
 	current_char = target_char
-	
-	_reparent_camera(target_char, old_char)
-	
+
+	if cam:
+		cam.global_position = target_position
+		_reparent_camera(current_char, old_char)
+	else:
+		_activate_character(current_char)
+		_deactivate_character(old_char)
+
+	target_char = null
 	is_transitioning = false
 	node_2d.can_open_menu = true
 	character_changed.emit(current_char)
 	main_char.emit(current_char)
 
-func _reparent_camera(new_parent: CharacterBody2D, old_parent: CharacterBody2D) -> void:
-	var camera = Camera.get_camera()
-	if not camera:
+
+func _reparent_camera(new_parent: BaseCharacter, old_parent: BaseCharacter) -> void:
+	var cam := Camera.get_camera()
+	if not cam:
 		return
-	
-	var global_pos: Vector2 = camera.global_position
-	
-	if camera.get_parent():
-		camera.get_parent().remove_child(camera)
-	
-	new_parent.add_child(camera)
-	camera.global_position = global_pos
-	camera.make_current()
-	
+
+	cam.reparent(new_parent, false)
+	cam.position = Camera.default_position
+	cam.make_current()
+
 	_activate_character(new_parent)
 	_deactivate_character(old_parent)
 
-func _activate_character(character: CharacterBody2D) -> void:
+
+func _activate_character(character: BaseCharacter) -> void:
+	if not is_instance_valid(character):
+		return
 	character.set_physics_process(true)
 	character.can_move = true
 
-func _deactivate_character(character: CharacterBody2D) -> void:
+
+func _deactivate_character(character: BaseCharacter) -> void:
+	if not is_instance_valid(character):
+		return
 	character.set_physics_process(false)
 	character.velocity = Vector2.ZERO
 	character.move_and_slide()

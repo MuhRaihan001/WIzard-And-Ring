@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://b0biip11kcfm2"]
+[gd_scene load_steps=16 format=3 uid="uid://b0biip11kcfm2"]
 
 [ext_resource type="Script" uid="uid://ctft7xw0auo7u" path="res://scripts/main_scene.gd" id="1_qvu5t"]
 [ext_resource type="PackedScene" uid="uid://nmcuofd4fwfm" path="res://scene/maps/main_map.tscn" id="1_ry1uq"]
@@ -14,8 +14,10 @@
 [ext_resource type="PackedScene" uid="uid://bmgyjtp4yp4wj" path="res://entity/playable/form/black_form.tscn" id="10_cj0ow"]
 [ext_resource type="PackedScene" uid="uid://b03fmnuonlg0" path="res://entity/playable/form/yellow_form.tscn" id="11_xavy2"]
 [ext_resource type="PackedScene" uid="uid://c0wensu0pjqvc" path="res://entity/playable/form/mecha_form.tscn" id="14_6e7jr"]
+[ext_resource type="PackedScene" path="res://UI/health_hud.tscn" id="15_hud"]
 
 [node name="Node2D" type="Node2D"]
+y_sort_enabled = true
 position = Vector2(18, 3)
 script = ExtResource("1_qvu5t")
 
@@ -31,6 +33,7 @@ scale = Vector2(0.7596166, 0.7596166)
 
 [node name="Rein" parent="." instance=ExtResource("6_jsie2")]
 position = Vector2(806, 209)
+scale = Vector2(0.76, 0.76)
 
 [node name="text_box" parent="." instance=ExtResource("3_fb1ex")]
 anchors_preset = 7
@@ -69,3 +72,5 @@ scale = Vector2(0.7673426, 0.7673426)
 [node name="mecha_form" parent="." instance=ExtResource("14_6e7jr")]
 position = Vector2(396.00006, 316)
 scale = Vector2(0.7673426, 0.7673426)
+
+[node name="HealthHUD" parent="." instance=ExtResource("15_hud")]

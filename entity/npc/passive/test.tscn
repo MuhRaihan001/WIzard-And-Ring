@@ -205,12 +205,16 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_nf0v1"]
-radius = 9.7663
+radius = 4.0
+height = 12.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ltvyi"]
+radius = 28.0
 
 [node name="CharacterBody2D" type="CharacterBody2D"]
-scale = Vector2(1, 0.98021847)
+y_sort_enabled = true
+collision_layer = 4
+collision_mask = 3
 script = ExtResource("1_ltvyi")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
@@ -219,10 +223,11 @@ animation = &"walk_side"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 8)
-scale = Vector2(-0.29525813, 0.3106667)
 shape = SubResource("CapsuleShape2D_nf0v1")
 
 [node name="Area2D" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
 position = Vector2(0, 6)

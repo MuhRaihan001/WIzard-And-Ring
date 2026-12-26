@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3 uid="uid://52kyptr8uegq"]
+[gd_scene load_steps=76 format=3 uid="uid://52kyptr8uegq"]
 
 [ext_resource type="Script" uid="uid://7566rqjk8586" path="res://scripts/src/han.gd" id="1_birc2"]
 [ext_resource type="Texture2D" uid="uid://c52s41smbh3wh" path="res://assets/characters/Han/attack/north/frame_000.png" id="2_f440r"]
@@ -49,6 +49,31 @@
 [ext_resource type="Texture2D" uid="uid://bu1ef5mba7w1l" path="res://assets/characters/Han/walk/east/frame_005.png" id="47_xqh7y"]
 [ext_resource type="Texture2D" uid="uid://cgvtpr77xqjdt" path="res://assets/characters/Han/walk/east/frame_006.png" id="48_xjnop"]
 [ext_resource type="Texture2D" uid="uid://djiaavjoiamdc" path="res://assets/characters/Han/walk/east/frame_007.png" id="49_drrp6"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/Han/eat_bread/frame_000.png" id="item_eat_bread_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/eat_bread/frame_001.png" id="item_eat_bread_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/eat_bread/frame_002.png" id="item_eat_bread_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/eat_bread/frame_003.png" id="item_eat_bread_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/eat_bread/frame_004.png" id="item_eat_bread_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/eat_bread/frame_005.png" id="item_eat_bread_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/drink_potion/frame_000.png" id="item_drink_potion_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/drink_potion/frame_001.png" id="item_drink_potion_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/drink_potion/frame_002.png" id="item_drink_potion_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/drink_potion/frame_003.png" id="item_drink_potion_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/drink_potion/frame_004.png" id="item_drink_potion_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/drink_potion/frame_005.png" id="item_drink_potion_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/use_rune/frame_000.png" id="item_use_rune_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/use_rune/frame_001.png" id="item_use_rune_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/use_rune/frame_002.png" id="item_use_rune_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/use_rune/frame_003.png" id="item_use_rune_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/use_rune/frame_004.png" id="item_use_rune_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/use_rune/frame_005.png" id="item_use_rune_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/equip_weapon/frame_000.png" id="item_equip_weapon_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/equip_weapon/frame_001.png" id="item_equip_weapon_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/equip_weapon/frame_002.png" id="item_equip_weapon_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/equip_weapon/frame_003.png" id="item_equip_weapon_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/equip_weapon/frame_004.png" id="item_equip_weapon_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/Han/equip_weapon/frame_005.png" id="item_equip_weapon_5"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_wcx4e"]
 animations = [{
@@ -258,13 +283,108 @@ animations = [{
 "loop": true,
 "name": &"walk_side",
 "speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("item_eat_bread_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_eat_bread_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_eat_bread_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_eat_bread_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_eat_bread_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_eat_bread_5")
+}],
+"loop": false,
+"name": &"eat_bread",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("item_drink_potion_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_drink_potion_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_drink_potion_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_drink_potion_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_drink_potion_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_drink_potion_5")
+}],
+"loop": false,
+"name": &"drink_potion",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("item_use_rune_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_use_rune_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_use_rune_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_use_rune_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_use_rune_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_use_rune_5")
+}],
+"loop": false,
+"name": &"use_rune",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("item_equip_weapon_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_equip_weapon_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_equip_weapon_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_equip_weapon_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_equip_weapon_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("item_equip_weapon_5")
+}],
+"loop": false,
+"name": &"equip_weapon",
+"speed": 6.0
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_birc2"]
-radius = 12.42101
-height = 58.046143
+radius = 4.0
+height = 12.0
 
 [node name="CharacterBody2D" type="CharacterBody2D"]
+y_sort_enabled = true
+collision_layer = 2
+collision_mask = 5
 script = ExtResource("1_birc2")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
@@ -273,8 +393,7 @@ animation = &"idle_front"
 frame_progress = 0.19102672
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(5.9604645e-08, 1.9073486e-06)
-scale = Vector2(-0.20186253, 0.20673202)
+position = Vector2(0, 6)
 shape = SubResource("CapsuleShape2D_birc2")
 
 [node name="Camera2D" type="Camera2D" parent="."]

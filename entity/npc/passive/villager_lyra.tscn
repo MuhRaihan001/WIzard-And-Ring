@@ -1,0 +1,295 @@
+[gd_scene load_steps=57 format=3]
+
+[ext_resource type="Script" path="res://scripts/src/npc/villager_npc.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/north/frame_000.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/north/frame_001.png" id="3_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/north/frame_002.png" id="4_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/north/frame_003.png" id="5_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/south/frame_000.png" id="6_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/south/frame_001.png" id="7_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/south/frame_002.png" id="8_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/south/frame_003.png" id="9_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/east/frame_000.png" id="10_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/east/frame_001.png" id="11_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/east/frame_002.png" id="12_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/idle/east/frame_003.png" id="13_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_000.png" id="14_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_001.png" id="15_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_002.png" id="16_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_003.png" id="17_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_004.png" id="18_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_005.png" id="19_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_006.png" id="20_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/north/frame_007.png" id="21_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_000.png" id="22_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_001.png" id="23_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_002.png" id="24_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_003.png" id="25_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_004.png" id="26_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_005.png" id="27_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_006.png" id="28_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/south/frame_007.png" id="29_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_000.png" id="30_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_001.png" id="31_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_002.png" id="32_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_003.png" id="33_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_004.png" id="34_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_005.png" id="35_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_006.png" id="36_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/walk/east/frame_007.png" id="37_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/work/frame_000.png" id="work_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/work/frame_001.png" id="work_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/work/frame_002.png" id="work_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/work/frame_003.png" id="work_3"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/eat/frame_000.png" id="eat_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/eat/frame_001.png" id="eat_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/eat/frame_002.png" id="eat_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/eat/frame_003.png" id="eat_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/eat/frame_004.png" id="eat_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/eat/frame_005.png" id="eat_5"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/attack/frame_000.png" id="npc_atk_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/attack/frame_001.png" id="npc_atk_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/attack/frame_002.png" id="npc_atk_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/attack/frame_003.png" id="npc_atk_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/attack/frame_004.png" id="npc_atk_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lyra/attack/frame_005.png" id="npc_atk_5"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_npc"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("eat_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eat_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eat_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eat_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eat_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("eat_5")
+}],
+"loop": false,
+"name": &"eat",
+"speed": 1.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("work_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("work_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("work_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("work_3")
+}],
+"loop": true,
+"name": &"work",
+"speed": 6.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_tex")
+}],
+"loop": true,
+"name": &"idle_back",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_tex")
+}],
+"loop": true,
+"name": &"idle_front",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_tex")
+}],
+"loop": true,
+"name": &"idle_side",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("14_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("19_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_tex")
+}],
+"loop": true,
+"name": &"walk_back",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("22_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("23_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("25_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("28_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_tex")
+}],
+"loop": true,
+"name": &"walk_front",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("30_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("32_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("34_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("35_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("37_tex")
+}],
+"loop": true,
+"name": &"walk_side",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("npc_atk_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("npc_atk_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("npc_atk_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("npc_atk_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("npc_atk_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("npc_atk_5")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 8.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_npc"]
+radius = 4.0
+height = 12.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 30.0
+
+[node name="Lyra" type="CharacterBody2D"]
+y_sort_enabled = true
+scale = Vector2(0.76, 0.76)
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_npc")
+npc_name = "Lyra"
+dialog_lines = PackedStringArray("Hai Han! Cuaca desa hari ini cerah sekali ya.", "Aku lihat Reinhard sedang berlatih di dekat rumah timur laut.", "Sekarang dia juga sudah mahir bertarung dalam wujud manusianya!")
+default_facing = "down"
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_npc")
+animation = &"idle_front"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 6)
+shape = SubResource("CapsuleShape2D_npc")
+
+[node name="Area2D" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
+position = Vector2(0, 4)
+shape = SubResource("CircleShape2D_interact")

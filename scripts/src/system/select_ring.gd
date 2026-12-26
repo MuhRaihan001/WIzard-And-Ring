@@ -1,47 +1,85 @@
 extends Control
-@onready var change_character: Control = $"../change_character"
+class_name SelectRingUI
+## Ring selection menu UI for transforming Han into elemental forms.
 
-@onready var red_ring: Button = $CanvasLayer/MarginContainer/background/RedRing
-@onready var yellow_ring: Button = $CanvasLayer/MarginContainer/background/YellowRing
-@onready var black_ring: Button = $CanvasLayer/MarginContainer/background/BlackRing
-@onready var pink_ring: Button = $CanvasLayer/MarginContainer/background/PinkRing
-@onready var blue_ring: Button = $CanvasLayer/MarginContainer/background/BlueRing
+@onready var change_character: Control = get_node_or_null("../change_character")
 @onready var canvas_layer: CanvasLayer = $CanvasLayer
 
+@onready var ring_buttons: Dictionary = {
+	"RedRing": $CanvasLayer/MarginContainer/background/RedRing,
+	"YellowRing": $CanvasLayer/MarginContainer/background/YellowRing,
+	"BlackRing": $CanvasLayer/MarginContainer/background/BlackRing,
+	"PinkRing": $CanvasLayer/MarginContainer/background/PinkRing,
+	"BlueRing": $CanvasLayer/MarginContainer/background/BlueRing,
+}
+
+@onready var ring_forms: Dictionary = {
+	"RedRing": get_node_or_null("../Ruby"),
+	"YellowRing": get_node_or_null("../Topaz"),
+	"BlackRing": get_node_or_null("../Onyx"),
+	"PinkRing": get_node_or_null("../Rose"),
+	"BlueRing": get_node_or_null("../Sapphire"),
+}
+
 @export var player: BaseCharacter = null
-@onready var red_form: CharacterBody2D = $"../Ruby"
-@onready var pink_form: CharacterBody2D = $"../Rose"
-@onready var black_form: CharacterBody2D = $"../Onyx"
-@onready var yellow_form: CharacterBody2D = $"../Topaz"
-@onready var blue_form: CharacterBody2D = $"../Sapphire"
 
 
 func _ready() -> void:
 	canvas_layer.visible = false
-	var buttons = [red_ring, yellow_ring, black_ring, pink_ring, blue_ring]
-	for button in buttons:
-		button.pressed.connect(_on_ring_pressed.bind(button.name))
-	
-	change_character.character_changed.connect(_on_character_changed)
-	player = change_character.current_char as BaseCharacter
+	for ring_name in ring_buttons:
+		var button: Button = ring_buttons[ring_name]
+		if button:
+			button.pressed.connect(_on_ring_pressed.bind(ring_name))
+
+	if change_character:
+		change_character.character_changed.connect(_on_character_changed)
+		player = change_character.current_char as BaseCharacter
+
+
+## Opens the ring selection overlay.
+func open() -> void:
+	canvas_layer.visible = true
+
+
+## Closes the ring selection overlay.
+func close() -> void:
+	canvas_layer.visible = false
+
+
+## Toggles the ring selection overlay visibility.
+func toggle() -> void:
+	canvas_layer.visible = not canvas_layer.visible
+
+
+## Returns true if the ring menu is currently visible.
+func is_open() -> bool:
+	return canvas_layer.visible
+
+
+## Shows or hides a specific ring button (e.g. `"RedRing"`).
+func set_ring_visible(ring_name: String, is_visible: bool) -> void:
+	var button: Button = ring_buttons.get(ring_name)
+	if button:
+		button.visible = is_visible
+
 
 func _on_ring_pressed(ring_name: String) -> void:
-	if not player:
-		push_error("Player tidak ter-assign!")
+	if not is_instance_valid(player):
+		push_error("SelectRingUI: player is not assigned!")
 		return
-	
-	if ring_name == "RedRing":
-		await player.transform(red_form)
-	elif ring_name == "YellowRing":
-		await player.transform(yellow_form)
-	elif ring_name == "BlackRing":
-		await player.transform(black_form)
-	elif ring_name == "PinkRing":
-		await player.transform(pink_form)
-	elif ring_name == 'BlueRing':
-		await player.transform(blue_form)
-	
-	canvas_layer.visible = false
+	if not player.can_transform or player.is_transformed:
+		close()
+		return
+
+	var target_form: CharacterBody2D = ring_forms.get(ring_name)
+	if not is_instance_valid(target_form):
+		push_error("SelectRingUI: form not found for " + ring_name)
+		return
+
+	close()
+	await player.transform(target_form)
+
 
 func _on_character_changed(new_player: BaseCharacter) -> void:
 	player = new_player
+	close()

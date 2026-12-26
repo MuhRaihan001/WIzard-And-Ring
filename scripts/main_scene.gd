@@ -1,21 +1,266 @@
 extends Node2D
+## Root gameplay scene controller with map transition & screen fade support.
+
+const DEFAULT_MAP_LIMITS := Rect2i(-13, 4, 92 * 16, 60 * 16)
+const MAP_OFFSET := Vector2(-13, 4)
+
 @onready var canvas_layer: CanvasLayer = $change_character/CanvasLayer
+@onready var change_character: ChangeCharacterController = $change_character
+@onready var village_npc: Node2D = get_node_or_null("CharacterBody2D")
+@onready var han_char: BaseCharacter = get_node_or_null("player")
+@onready var rein_char: BaseCharacter = get_node_or_null("Rein")
+
 var can_open_menu: bool = true
 var is_dialog_opened: bool = false
+var is_transitioning_map: bool = false
+var is_game_over: bool = false
+var current_map_path: String = "res://scene/maps/main_map.tscn"
+var _last_spawn_position: Vector2 = Vector2(554, 323)
+var _last_map_limits: Rect2i = DEFAULT_MAP_LIMITS
+
+var _fade_layer: CanvasLayer
+var _fade_rect: ColorRect
+var _location_label: Label
+var _game_over_panel: Control
+
 
 func _ready() -> void:
+	y_sort_enabled = true
 	canvas_layer.visible = false
 	TextBox.textbox_start.connect(_is_dialog_started)
 	TextBox.textbox_end.connect(_is_dialog_ended)
 
-func _is_dialog_started():
-	is_dialog_opened = true
+	_setup_transition_overlay()
+	_setup_game_over_ui()
+	if han_char:
+		han_char.died.connect(_on_player_died)
+	if rein_char:
+		rein_char.died.connect(_on_player_died)
+	Camera.set_limits_from_rect(DEFAULT_MAP_LIMITS)
 
-func _is_dialog_ended():
+
+func _setup_transition_overlay() -> void:
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 100
+	add_child(_fade_layer)
+
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0, 0, 0, 0)
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_layer.add_child(_fade_rect)
+
+	_location_label = Label.new()
+	_location_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_location_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_location_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_location_label.offset_top = 24
+	_location_label.offset_bottom = 64
+	_location_label.modulate.a = 0.0
+	_location_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_layer.add_child(_location_label)
+
+
+func _setup_game_over_ui() -> void:
+	_game_over_panel = Control.new()
+	_game_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.visible = false
+	_fade_layer.add_child(_game_over_panel)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.04, 0.01, 0.02, 0.72)
+	_game_over_panel.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.add_child(center)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "YOU DIED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(0.95, 0.2, 0.22))
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.01))
+	title.add_theme_constant_override("outline_size", 3)
+	vbox.add_child(title)
+
+	var btn_box := HBoxContainer.new()
+	btn_box.add_theme_constant_override("separation", 8)
+	btn_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(btn_box)
+
+	var retry_btn := _make_game_over_button("Ulangi Map")
+	retry_btn.pressed.connect(_on_retry_map_pressed)
+	btn_box.add_child(retry_btn)
+
+	var village_btn := _make_game_over_button("Kembali ke Desa")
+	village_btn.pressed.connect(_on_respawn_village_pressed)
+	btn_box.add_child(village_btn)
+
+
+func _make_game_over_button(label_text: String) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.add_theme_font_size_override("font_size", 8)
+	btn.custom_minimum_size = Vector2(76, 18)
+	return btn
+
+
+func _on_player_died() -> void:
+	if is_game_over:
+		return
+	is_game_over = true
+	can_open_menu = false
+	canvas_layer.visible = false
+	Engine.time_scale = 1.0
+	CombatFX.set_screen_tint(Color(0, 0, 0, 0), 0.2)
+
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	_game_over_panel.visible = true
+	_game_over_panel.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(_game_over_panel, "modulate:a", 1.0, 0.35)
+
+
+func _on_retry_map_pressed() -> void:
+	_respawn_at(current_map_path, _last_spawn_position, _last_map_limits, "")
+
+
+func _on_respawn_village_pressed() -> void:
+	_respawn_at("res://scene/maps/main_map.tscn", Vector2(554, 323), DEFAULT_MAP_LIMITS, "Magician's Village")
+
+
+func _respawn_at(map_path: String, spawn_pos: Vector2, limits: Rect2i, title: String) -> void:
+	_game_over_panel.visible = false
+	is_game_over = false
+
+	var active := _get_active_character()
+	if is_instance_valid(han_char):
+		han_char.revive(1.0)
+	if is_instance_valid(rein_char):
+		rein_char.revive(1.0)
+	# Keep only the active character processing physics
+	if is_instance_valid(change_character):
+		var cur := change_character.get_current_character()
+		if is_instance_valid(han_char) and cur != han_char:
+			han_char.set_physics_process(false)
+			han_char.can_move = false
+		if is_instance_valid(rein_char) and cur != rein_char:
+			rein_char.set_physics_process(false)
+			rein_char.can_move = false
+	elif is_instance_valid(active):
+		active.revive(1.0)
+
+	await transition_to_map(map_path, spawn_pos, limits, title)
+
+
+## Smoothly fades out, swaps the active Map scene, moves the player to [param spawn_position],
+## updates camera limits, and fades back in.
+func transition_to_map(
+	map_path: String,
+	spawn_position: Vector2,
+	map_limits: Rect2i = DEFAULT_MAP_LIMITS,
+	location_title: String = ""
+) -> void:
+	if is_transitioning_map or not ResourceLoader.exists(map_path):
+		return
+
+	is_transitioning_map = true
+	can_open_menu = false
+	canvas_layer.visible = false
+	_last_spawn_position = spawn_position
+	_last_map_limits = map_limits
+
+	var active_char := _get_active_character()
+	if is_instance_valid(active_char):
+		active_char.can_move = false
+		active_char.velocity = Vector2.ZERO
+		active_char.play_idle_animation()
+
+	# Fade to black
+	var fade_out := create_tween()
+	fade_out.tween_property(_fade_rect, "color:a", 1.0, 0.35)
+	await fade_out.finished
+
+	# Swap Map node
+	var old_map := get_node_or_null("Map")
+	if old_map:
+		old_map.name = "OldMap"
+		old_map.queue_free()
+
+	var packed_map := load(map_path) as PackedScene
+	if packed_map:
+		var new_map := packed_map.instantiate()
+		new_map.name = "Map"
+		new_map.position = MAP_OFFSET
+		add_child(new_map)
+		move_child(new_map, 0)
+		current_map_path = map_path
+
+	# Reposition active character (and sync base character if transformed)
+	if is_instance_valid(active_char):
+		active_char.global_position = spawn_position
+		if active_char is BaseForm and is_instance_valid(active_char.current_char):
+			active_char.current_char.global_position = spawn_position
+
+	# Show village companion NPC only inside the village
+	if is_instance_valid(village_npc):
+		var in_village := map_path.ends_with("main_map.tscn")
+		village_npc.visible = in_village
+		village_npc.set_physics_process(in_village)
+		if village_npc.has_node("CollisionShape2D"):
+			village_npc.get_node("CollisionShape2D").disabled = not in_village
+
+	Camera.set_limits_from_rect(map_limits)
+
+	# Fade back in
+	var fade_in := create_tween()
+	fade_in.tween_property(_fade_rect, "color:a", 0.0, 0.35)
+	await fade_in.finished
+
+	if is_instance_valid(active_char):
+		active_char.can_move = true
+	can_open_menu = true
+	is_transitioning_map = false
+
+	if location_title != "":
+		_show_location_banner(location_title)
+
+
+func _show_location_banner(title: String) -> void:
+	_location_label.text = title
+	var tween := create_tween()
+	tween.tween_property(_location_label, "modulate:a", 1.0, 0.35)
+	tween.tween_interval(1.6)
+	tween.tween_property(_location_label, "modulate:a", 0.0, 0.5)
+
+
+func _get_active_character() -> BaseCharacter:
+	if is_instance_valid(change_character) and is_instance_valid(change_character.current_char):
+		var base := change_character.current_char
+		if base.is_transformed and is_instance_valid(base.get_current_form()):
+			return base.get_current_form() as BaseCharacter
+		return base
+	return get_node_or_null("player") as BaseCharacter
+
+
+func _is_dialog_started() -> void:
+	is_dialog_opened = true
+	canvas_layer.visible = false
+
+
+func _is_dialog_ended() -> void:
 	is_dialog_opened = false
 
-func _process(delta: float) -> void:
-	if can_open_menu and not is_dialog_opened:
+
+func _process(_delta: float) -> void:
+	if can_open_menu and not is_dialog_opened and not is_transitioning_map and not is_game_over:
 		if Input.is_action_just_pressed("change_char"):
 			canvas_layer.visible = true
 		elif Input.is_action_just_released("change_char"):
