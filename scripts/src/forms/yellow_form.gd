@@ -188,6 +188,10 @@ func _start_dash() -> void:
 	var input_vector := get_input_vector()
 	dash_direction = input_vector.normalized() if input_vector != Vector2.ZERO else get_facing_vector()
 
+	if animated_sprite and animated_sprite.sprite_frames and animated_sprite.sprite_frames.has_animation("activate"):
+		animated_sprite.play("activate")
+		animated_sprite.flip_h = dash_direction.x < 0.0
+
 	CombatFX.spawn_shockwave(global_position, 28.0, get_theme_color(), 0.2, 2.5)
 	CombatFX.spawn_hit_spark(global_position, get_theme_color(), 8, 95.0)
 	Camera.shake_camera(4.5, 0.12)

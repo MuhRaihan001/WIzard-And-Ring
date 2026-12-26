@@ -26,6 +26,7 @@ func _ready() -> void:
 	char_2.pressed.connect(func() -> void: switch_to(rein))
 
 	current_char = han
+	NpcRelation.set_active_player(han)
 	character_changed.emit(han)
 	main_char.emit(han)
 	_activate_character(han)
@@ -99,6 +100,7 @@ func _complete_transition() -> void:
 	target_char = null
 	is_transitioning = false
 	node_2d.can_open_menu = true
+	NpcRelation.set_active_player(current_char)
 	character_changed.emit(current_char)
 	main_char.emit(current_char)
 

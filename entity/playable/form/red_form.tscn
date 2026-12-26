@@ -1,4 +1,4 @@
-[gd_scene load_steps=70 format=3 uid="uid://cptq16c07b3rl"]
+[gd_scene load_steps=114 format=3 uid="uid://cptq16c07b3rl"]
 
 [ext_resource type="Script" uid="uid://de8eycnl2rhlk" path="res://scripts/src/forms/red_form.gd" id="1_hjh2u"]
 [ext_resource type="Texture2D" uid="uid://c815lhylfe1c2" path="res://assets/characters/red_form/idle/north/frame_000.png" id="2_croxg"]
@@ -67,6 +67,52 @@
 [ext_resource type="Texture2D" uid="uid://ygu8d8ot18su" path="res://assets/characters/red_form/walk/east/frame_005.png" id="47_cjk3u"]
 [ext_resource type="Texture2D" uid="uid://cdkpi6lgv1v6q" path="res://assets/characters/red_form/walk/east/frame_006.png" id="48_y6k25"]
 [ext_resource type="Texture2D" uid="uid://osy8wgtc82l0" path="res://assets/characters/red_form/walk/east/frame_007.png" id="49_03pr3"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_000.png" id="sk_activate_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_001.png" id="sk_activate_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_002.png" id="sk_activate_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_003.png" id="sk_activate_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_004.png" id="sk_activate_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_005.png" id="sk_activate_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_006.png" id="sk_activate_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/activate/frame_007.png" id="sk_activate_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_000.png" id="sk_skill_2_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_001.png" id="sk_skill_2_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_002.png" id="sk_skill_2_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_003.png" id="sk_skill_2_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_004.png" id="sk_skill_2_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_005.png" id="sk_skill_2_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_006.png" id="sk_skill_2_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_2/frame_007.png" id="sk_skill_2_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_000.png" id="sk_skill_3_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_001.png" id="sk_skill_3_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_002.png" id="sk_skill_3_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_003.png" id="sk_skill_3_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_004.png" id="sk_skill_3_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_005.png" id="sk_skill_3_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_006.png" id="sk_skill_3_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/skill_3/frame_007.png" id="sk_skill_3_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_000.png" id="sk_ultimate_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_001.png" id="sk_ultimate_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_002.png" id="sk_ultimate_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_003.png" id="sk_ultimate_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_004.png" id="sk_ultimate_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_005.png" id="sk_ultimate_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_006.png" id="sk_ultimate_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/ultimate/frame_007.png" id="sk_ultimate_7"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_000.png" id="tr_in_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_001.png" id="tr_in_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_002.png" id="tr_in_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_003.png" id="tr_in_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_004.png" id="tr_in_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_005.png" id="tr_in_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_006.png" id="tr_in_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_007.png" id="tr_in_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_008.png" id="tr_in_8"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_009.png" id="tr_in_9"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_010.png" id="tr_in_10"]
+[ext_resource type="Texture2D" path="res://assets/characters/red_form/transform_in/frame_011.png" id="tr_in_11"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_gunjp"]
 animations = [{
@@ -311,6 +357,163 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk_side",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("sk_activate_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_activate_7")
+}],
+"loop": false,
+"name": &"activate",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_2_7")
+}],
+"loop": false,
+"name": &"skill_2",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_skill_3_7")
+}],
+"loop": false,
+"name": &"skill_3",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("sk_ultimate_7")
+}],
+"loop": false,
+"name": &"ultimate",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("tr_in_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tr_in_11")
+}],
+"loop": false,
+"name": &"transform_in",
 "speed": 10.0
 }]
 

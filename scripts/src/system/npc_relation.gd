@@ -38,11 +38,12 @@ const GOSSIP_LINKS: Dictionary = {
 
 var current_day: int = 1
 var _day_timer: float = 0.0
+var active_player_id: String = "Han"  # "Han" or "Rein"
 
-var _scores: Dictionary = {}          # npc_id -> int
-var _memories: Dictionary = {}        # npc_id -> Array[String]
-var _daily_gain_day: Dictionary = {}  # npc_id -> int (last game day positive chat gain occurred)
-var _question_cursor: Dictionary = {} # npc_id -> int
+var _scores: Dictionary = {}          # "Han::Bram" / "Rein::Bram" -> int
+var _memories: Dictionary = {}        # "Han::Bram" / "Rein::Bram" -> Array[String]
+var _daily_gain_day: Dictionary = {}  # "Han::Bram" / "Rein::Bram" -> int
+var _question_cursor: Dictionary = {} # "Han::Bram" / "Rein::Bram" -> int
 var active_request: Dictionary = {}   # {npc_id, title, target_count, progress, reward_gold, reward_resource, reward_qty}
 
 
@@ -70,15 +71,39 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func get_score(npc_id: String) -> int:
-	return int(_scores.get(npc_id, 0))
+func resolve_player_id(character: BaseCharacter) -> String:
+	if not is_instance_valid(character):
+		return active_player_id
+	var base_char: BaseCharacter = character
+	if character is BaseForm and is_instance_valid(character.current_char):
+		base_char = character.current_char
+	if base_char is ReinhardCharacter or base_char.name == "Rein":
+		return "Rein"
+	return "Han"
 
 
-func can_gain_chat_relation_today(npc_id: String) -> bool:
-	return int(_daily_gain_day.get(npc_id, 0)) < current_day
+func set_active_player(character: BaseCharacter) -> void:
+	active_player_id = resolve_player_id(character)
 
 
-## Changes relationship score for [param npc_id].
+func get_active_player_name() -> String:
+	return "Reinhard" if active_player_id == "Rein" else "Han"
+
+
+func _rel_key(npc_id: String, player_id: String = "") -> String:
+	var pid := player_id if player_id != "" else active_player_id
+	return "%s::%s" % [pid, npc_id]
+
+
+func get_score(npc_id: String, player_id: String = "") -> int:
+	return int(_scores.get(_rel_key(npc_id, player_id), 0))
+
+
+func can_gain_chat_relation_today(npc_id: String, player_id: String = "") -> bool:
+	return int(_daily_gain_day.get(_rel_key(npc_id, player_id), 0)) < current_day
+
+
+## Changes relationship score for [param npc_id] with the currently active character (Han or Rein).
 ## Respects the 1x/day positive chat limit when [param from_chat] is true,
 ## propagates gossip to connected NPCs, and auto-saves.
 func change_score(
@@ -86,62 +111,67 @@ func change_score(
 	delta: int,
 	from_chat: bool = false,
 	memory_text: String = "",
-	allow_gossip: bool = true
+	allow_gossip: bool = true,
+	player_id: String = ""
 ) -> int:
+	var pid := player_id if player_id != "" else active_player_id
+	var key := _rel_key(npc_id, pid)
 	var applied_delta := delta
 	if from_chat and applied_delta > 0:
-		if not can_gain_chat_relation_today(npc_id):
+		if not can_gain_chat_relation_today(npc_id, pid):
 			applied_delta = 0
 		else:
-			_daily_gain_day[npc_id] = current_day
+			_daily_gain_day[key] = current_day
 
-	var old_score := get_score(npc_id)
+	var old_score := get_score(npc_id, pid)
 	var new_score := clampi(old_score + applied_delta, MIN_SCORE, MAX_SCORE)
-	_scores[npc_id] = new_score
+	_scores[key] = new_score
 
 	if memory_text != "":
-		record_memory(npc_id, memory_text)
+		record_memory(npc_id, memory_text, pid)
 
 	if applied_delta != 0:
 		relation_changed.emit(npc_id, new_score, new_score - old_score, get_tier_label(new_score))
 		if allow_gossip and absi(applied_delta) >= 8:
-			_propagate_gossip(npc_id, applied_delta)
+			_propagate_gossip(npc_id, applied_delta, pid)
 		save_game(false)
 
 	return new_score
 
 
-func _propagate_gossip(source_npc: String, delta: int) -> void:
+func _propagate_gossip(source_npc: String, delta: int, pid: String) -> void:
 	var neighbors: Array = GOSSIP_LINKS.get(source_npc, [])
 	var ripple := int(round(float(delta) * 0.35))
 	if ripple == 0:
 		return
 	for peer_name in neighbors:
 		var peer := str(peer_name)
-		var peer_old := get_score(peer)
+		var peer_key := _rel_key(peer, pid)
+		var peer_old := get_score(peer, pid)
 		var peer_new := clampi(peer_old + ripple, MIN_SCORE, MAX_SCORE)
-		_scores[peer] = peer_new
+		_scores[peer_key] = peer_new
 		if ripple <= -4:
-			record_memory(peer, "Kudengar dari %s sikapmu kurang menyenangkan." % source_npc)
+			record_memory(peer, "Kudengar dari %s sikapmu kurang menyenangkan." % source_npc, pid)
 		elif ripple >= 4:
-			record_memory(peer, "%s bercerita hal baik tentangmu." % source_npc)
+			record_memory(peer, "%s bercerita hal baik tentangmu." % source_npc, pid)
 		relation_changed.emit(peer, peer_new, peer_new - peer_old, get_tier_label(peer_new))
 
 
-func record_memory(npc_id: String, text: String) -> void:
+func record_memory(npc_id: String, text: String, player_id: String = "") -> void:
 	if text == "":
 		return
-	var arr: Array = _memories.get(npc_id, [])
+	var key := _rel_key(npc_id, player_id)
+	var arr: Array = _memories.get(key, [])
 	if text in arr:
 		arr.erase(text)
 	arr.append(text)
 	if arr.size() > 4:
 		arr.pop_front()
-	_memories[npc_id] = arr
+	_memories[key] = arr
 
 
-func get_latest_memory(npc_id: String) -> String:
-	var arr: Array = _memories.get(npc_id, [])
+func get_latest_memory(npc_id: String, player_id: String = "") -> String:
+	var arr: Array = _memories.get(_rel_key(npc_id, player_id), [])
 	if arr.is_empty():
 		return ""
 	return str(arr[arr.size() - 1])
@@ -181,7 +211,7 @@ func get_tier_label(score: int) -> String:
 func get_badge_text(npc_id: String) -> String:
 	var sc := get_score(npc_id)
 	var sign_str := "+" if sc > 0 else ""
-	return "%s (%s%d) · H%d" % [get_tier_label(sc), sign_str, sc, current_day]
+	return "[%s] %s (%s%d) · H%d" % [active_player_id, get_tier_label(sc), sign_str, sc, current_day]
 
 
 func get_tier_color(score: int) -> Color:
@@ -312,8 +342,9 @@ func complete_active_request() -> Dictionary:
 func get_interactive_prompt(npc_id: String, role: String, is_approach: bool = false) -> Dictionary:
 	var tier := get_npc_tier(npc_id)
 	var pool := _get_prompt_pool(role, tier, is_approach)
-	var idx := int(_question_cursor.get(npc_id, 0)) % pool.size()
-	_question_cursor[npc_id] = idx + 1
+	var key := _rel_key(npc_id)
+	var idx := int(_question_cursor.get(key, 0)) % pool.size()
+	_question_cursor[key] = idx + 1
 	return pool[idx]
 
 

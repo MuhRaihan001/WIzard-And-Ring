@@ -116,6 +116,7 @@ func _finish_raid_victory() -> void:
 
 	var player := _find_active_player()
 	if is_instance_valid(player):
+		NpcRelation.set_active_player(player)
 		PlayerInventory.add_gold(50)
 		CombatFX.screen_flash(Color(1.0, 0.92, 0.45, 0.3), 0.3)
 		CombatFX.spawn_floating_title(

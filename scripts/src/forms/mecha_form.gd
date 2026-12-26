@@ -39,32 +39,12 @@ func get_skill_stamina_cost(slot: String) -> float:
 
 
 func play_transform_activation() -> void:
-	if not animated_sprite:
-		return
-	_is_playing_skill_anim = true
-	if animated_sprite.sprite_frames and animated_sprite.sprite_frames.has_animation("activate"):
-		animated_sprite.play("activate")
-	else:
-		animated_sprite.play("attack_front")
-	animated_sprite.position = _base_sprite_pos + Vector2(0, -34.0)
-	animated_sprite.scale = _base_sprite_scale * Vector2(0.9, 1.18)
-	modulate = Color(1.4, 2.0, 2.0, 1.0)
-
-	var tween := create_tween()
-	tween.set_ignore_time_scale(true)
-	tween.set_parallel(true)
-	tween.tween_property(animated_sprite, "position", _base_sprite_pos, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "modulate", Color.WHITE, 0.32)
-	tween.chain().tween_callback(func() -> void:
+	super.play_transform_activation()
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_interval(0.88)
+	tw.tween_callback(func() -> void:
 		CombatFX.spawn_shockwave(global_position, 64.0, Color(1.0, 0.55, 0.15), 0.38, 4.0)
-		Camera.shake_camera(11.0, 0.24)
-	)
-	tween.chain().tween_property(animated_sprite, "scale", _base_sprite_scale * Vector2(1.24, 0.8), 0.08)
-	tween.chain().tween_property(animated_sprite, "scale", _base_sprite_scale, 0.15).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tween.chain().tween_callback(func() -> void:
-		_is_playing_skill_anim = false
-		if visible and not is_attacking:
-			play_idle_animation()
 	)
 
 

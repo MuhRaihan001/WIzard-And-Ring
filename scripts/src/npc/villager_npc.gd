@@ -6,7 +6,7 @@ class_name VillageNpc
 ## - Visiting the village dining table/stools after work to sit and eat
 ## - Live progress bar, role-specific `"work"` sprite animation, and economy dialog
 
-enum ActivityState { TO_WORK, WORKING, DELIVERING, TO_DINING, DINING, RESTING, APPROACHING_PLAYER, DEFENDING }
+enum ActivityState { TO_WORK, WORKING, DELIVERING, TO_DINING, DINING, RESTING, APPROACHING_PLAYER, DEFENDING, CHATTING_NPC }
 
 @export var npc_name: String = "Villager"
 @export var dialog_lines: PackedStringArray = PackedStringArray(["Halo, petualang!"])
@@ -63,6 +63,9 @@ var _overhead_panel: PanelContainer = null
 var _overhead_label: Label = null
 var _overhead_timer: float = 0.0
 var _banter_check_timer: float = 3.0
+var _chat_partner: VillageNpc = null
+var _chat_timer: float = 0.0
+var _chat_resume_state: ActivityState = ActivityState.TO_WORK
 var _defend_attack_cd: float = 0.0
 var _is_playing_attack_anim: bool = false
 
@@ -124,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	elif act_state == ActivityState.DEFENDING:
 		act_state = ActivityState.TO_WORK
 
-	if act_state != ActivityState.APPROACHING_PLAYER:
+	if act_state != ActivityState.APPROACHING_PLAYER and act_state != ActivityState.CHATTING_NPC:
 		if is_instance_valid(player_nearby) and global_position.distance_to(player_nearby.global_position) < 22.0:
 			velocity = Vector2.ZERO
 			face_target(player_nearby)
@@ -135,6 +138,15 @@ func _physics_process(delta: float) -> void:
 	match act_state:
 		ActivityState.DEFENDING:
 			_process_defending(delta)
+
+		ActivityState.CHATTING_NPC:
+			velocity = Vector2.ZERO
+			_chat_timer -= delta
+			if is_instance_valid(_chat_partner) and _chat_partner.is_alive():
+				face_target(_chat_partner)
+			if _chat_timer <= 0.0 or not is_instance_valid(_chat_partner) or not _chat_partner.is_alive():
+				_chat_partner = null
+				act_state = _chat_resume_state
 
 		ActivityState.APPROACHING_PLAYER:
 			_process_approaching_player(delta)
@@ -302,7 +314,20 @@ func _perform_defender_attack(raider: BaseEnemy, is_melee: bool) -> void:
 		CombatFX.spawn_magic_circle(global_position + Vector2(0, 6), 16.0, col, 0.35)
 
 
+func start_npc_chat(partner: VillageNpc, duration: float = 4.6) -> void:
+	if act_state != ActivityState.CHATTING_NPC:
+		_chat_resume_state = act_state
+	act_state = ActivityState.CHATTING_NPC
+	_chat_partner = partner
+	_chat_timer = duration
+	velocity = Vector2.ZERO
+	if is_instance_valid(partner):
+		face_target(partner)
+
+
 func _try_npc_banter(delta: float) -> void:
+	if act_state in [ActivityState.DINING, ActivityState.APPROACHING_PLAYER, ActivityState.DEFENDING, ActivityState.CHATTING_NPC]:
+		return
 	_banter_check_timer -= delta
 	if _banter_check_timer > 0.0:
 		return
@@ -312,37 +337,45 @@ func _try_npc_banter(delta: float) -> void:
 	if now < _next_global_banter_time or _overhead_timer > 0.0 or not get_parent():
 		return
 
-	# Look for a nearby sibling VillageNpc to chat with!
+	# Look for a nearby sibling VillageNpc who is free to stop and chat face-to-face!
 	var partner: VillageNpc = null
 	for sib in get_parent().get_children():
 		if sib is VillageNpc and sib != self and sib.is_alive():
-			if global_position.distance_to(sib.global_position) <= 66.0 and sib._overhead_timer <= 0.0:
-				partner = sib as VillageNpc
+			var peer := sib as VillageNpc
+			if peer.act_state in [ActivityState.DINING, ActivityState.APPROACHING_PLAYER, ActivityState.DEFENDING, ActivityState.CHATTING_NPC]:
+				continue
+			if global_position.distance_to(peer.global_position) <= 66.0 and peer._overhead_timer <= 0.0:
+				partner = peer
 				break
 	if not is_instance_valid(partner):
 		return
 
 	_next_global_banter_time = now + randf_range(10.0, 16.0)
 	var pair := _pick_banter_lines(partner)
+	# Both NPCs stop walking and face each other directly for the entire conversation!
+	start_npc_chat(partner, 4.7)
+	partner.start_npc_chat(self, 4.7)
 	show_overhead_text(pair[0], 3.0)
 	var reply_text: String = pair[1]
 	get_tree().create_timer(1.6).timeout.connect(func() -> void:
-		if is_instance_valid(partner) and partner.is_alive():
+		if is_instance_valid(partner) and partner.is_alive() and partner.act_state == ActivityState.CHATTING_NPC:
+			partner.face_target(self)
 			partner.show_overhead_text(reply_text, 3.0)
 	)
 
 
 func _pick_banter_lines(partner: VillageNpc) -> Array[String]:
+	var p_name := NpcRelation.get_active_player_name()
 	var my_score := NpcRelation.get_score(npc_name)
 	if my_score <= -20:
 		return [
-			"Si petualang itu kemarin ketus banget ke aku...",
-			"Serius? Aku bakal naikkan harga buat dia!",
+			"Si %s itu kemarin ketus banget ke aku..." % p_name,
+			"Serius? Aku bakal naikkan harga buat %s!" % p_name,
 		]
 	if my_score >= 30:
 		return [
-			"Petualang itu baik banget, selalu bantu desa!",
-			"Iya! Kalau dia mampir, kasih diskon spesial ya!",
+			"%s baik banget, selalu bantu desa kita!" % p_name,
+			"Iya! Kalau %s mampir, kasih diskon spesial ya!" % p_name,
 		]
 	if VillageEconomy.get_stock("meal") > 0:
 		return [
@@ -442,11 +475,25 @@ func _process_approaching_player(delta: float) -> void:
 func _start_approach_dialog(target: BaseCharacter) -> void:
 	if TextBox.is_active:
 		return
+	NpcRelation.set_active_player(target)
 	is_dialog_active = true
 	face_target(target)
 	queue_redraw()
 	var entries := _build_interactive_question_entries(true)
 	TextBox.start_dialog(entries, false)
+
+
+func _personalize_line_for_active_player(line: String) -> String:
+	if NpcRelation.active_player_id != "Rein":
+		return line
+	var out := line
+	out = out.replace("Cincin sihir milikmu menyimpan kekuatan besar — tekan Tab untuk memilih cincin.", "Armor Mecha milikmu sangat tangguh — tekan Shift+F kapan saja untuk mengaktifkannya.")
+	out = out.replace("Aku lihat Reinhard sedang berlatih di dekat rumah timur laut.", "Aku lihat Han sedang berkeliling di sekitar desa.")
+	out = out.replace("Sekarang dia juga sudah mahir bertarung dalam wujud manusianya!", "Kalian berdua makin kompak menjaga keamanan desa ini!")
+	out = out.replace("Hai Han!", "Hai Reinhard!")
+	out = out.replace(", Han.", ", Reinhard.")
+	out = out.replace("Han", "Reinhard")
+	return out
 
 
 func _get_current_work_spot() -> Vector2:
@@ -662,6 +709,8 @@ func _can_interact() -> bool:
 
 func _interact_with_player() -> void:
 	super._interact_with_player()
+	if is_instance_valid(player_nearby):
+		NpcRelation.set_active_player(player_nearby)
 	queue_redraw()
 
 	var score := NpcRelation.get_score(npc_name)
@@ -705,8 +754,8 @@ func _interact_with_player() -> void:
 				player_nearby.add_stamina(BaseCharacter.MAX_STAMINA)
 			CombatFX.spawn_shockwave(player_nearby.global_position, 34.0, Color(0.35, 1.0, 0.55), 0.35, 2.5)
 
-	# Tier-aware greeting
-	var base_line := dialog_lines[0] if dialog_lines.size() > 0 else "Halo, petualang!"
+	# Tier-aware greeting (personalized for Han vs Reinhard!)
+	var base_line := _personalize_line_for_active_player(dialog_lines[0] if dialog_lines.size() > 0 else "Halo, petualang!")
 	var greeting := NpcRelation.get_tier_greeting(npc_name, base_line)
 	entries.append({
 		"name": npc_name,
@@ -720,7 +769,7 @@ func _interact_with_player() -> void:
 		for i in range(1, dialog_lines.size()):
 			entries.append({
 				"name": npc_name,
-				"text": dialog_lines[i],
+				"text": _personalize_line_for_active_player(dialog_lines[i]),
 				"relation_badge": badge,
 				"relation_color": badge_col,
 			})
@@ -814,7 +863,8 @@ func _build_interactive_question_entries(is_approach: bool) -> Array:
 		if delta_val > 0 and not NpcRelation.can_gain_chat_relation_today(npc_name):
 			effective_delta = 0
 		var new_score_preview := clampi(score + effective_delta, NpcRelation.MIN_SCORE, NpcRelation.MAX_SCORE)
-		var new_badge := "%s (%s%d) · H%d" % [
+		var new_badge := "[%s] %s (%s%d) · H%d" % [
+			NpcRelation.active_player_id,
 			NpcRelation.get_tier_label(new_score_preview),
 			"+" if new_score_preview > 0 else "",
 			new_score_preview,

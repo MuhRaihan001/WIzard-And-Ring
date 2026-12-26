@@ -181,12 +181,35 @@ func on_form_exit() -> void:
 	set_bonus_damage(0.0)
 
 
-## Plays the form's dramatic entrance/activation animation upon transforming.
+## Plays the form's dramatic armor-materializing transformation animation upon transforming.
 func play_transform_activation() -> void:
 	if not animated_sprite:
 		return
 	var theme := get_theme_color()
 	_is_playing_skill_anim = true
+	animated_sprite.flip_h = false
+	animated_sprite.position = _base_sprite_pos
+	animated_sprite.scale = _base_sprite_scale
+
+	if animated_sprite.sprite_frames and animated_sprite.sprite_frames.has_animation("transform_in"):
+		animated_sprite.play("transform_in")
+		CombatFX.spawn_magic_circle(global_position + Vector2(0, 6), 28.0, theme, 1.15)
+		var tween := create_tween()
+		tween.set_ignore_time_scale(true)
+		tween.tween_interval(0.88)
+		tween.tween_callback(func() -> void:
+			CombatFX.spawn_shockwave(global_position, 54.0, theme, 0.36, 3.5)
+			CombatFX.spawn_hit_spark(global_position, theme.lightened(0.25), 14, 115.0)
+			Camera.shake_camera(7.5, 0.18)
+		)
+		tween.tween_interval(0.36)
+		tween.tween_callback(func() -> void:
+			_is_playing_skill_anim = false
+			if visible and not is_attacking:
+				play_idle_animation()
+		)
+		return
+
 	if animated_sprite.sprite_frames and animated_sprite.sprite_frames.has_animation("activate"):
 		animated_sprite.play("activate")
 	else:
@@ -196,15 +219,15 @@ func play_transform_activation() -> void:
 	animated_sprite.position = _base_sprite_pos + Vector2(0, -8.0)
 	modulate = Color(theme.r + 1.1, theme.g + 1.1, theme.b + 1.1, 1.0)
 
-	var tween := create_tween()
-	tween.set_ignore_time_scale(true)
-	tween.set_parallel(true)
-	tween.tween_property(animated_sprite, "scale", _base_sprite_scale * Vector2(1.12, 0.92), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(animated_sprite, "position", _base_sprite_pos, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "modulate", Color.WHITE, 0.35)
-	tween.chain().tween_property(animated_sprite, "scale", _base_sprite_scale, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tween.chain().tween_interval(0.22)
-	tween.chain().tween_callback(func() -> void:
+	var fallback_tw := create_tween()
+	fallback_tw.set_ignore_time_scale(true)
+	fallback_tw.set_parallel(true)
+	fallback_tw.tween_property(animated_sprite, "scale", _base_sprite_scale * Vector2(1.12, 0.92), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fallback_tw.tween_property(animated_sprite, "position", _base_sprite_pos, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fallback_tw.tween_property(self, "modulate", Color.WHITE, 0.35)
+	fallback_tw.chain().tween_property(animated_sprite, "scale", _base_sprite_scale, 0.14).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	fallback_tw.chain().tween_interval(0.22)
+	fallback_tw.chain().tween_callback(func() -> void:
 		_is_playing_skill_anim = false
 		if visible and not is_attacking:
 			play_idle_animation()
