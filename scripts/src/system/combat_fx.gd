@@ -819,7 +819,7 @@ class _ProjectileFX extends Node2D:
 					return
 
 	func _find_enemies(node: Node, out: Array[BaseEnemy]) -> void:
-		if node is BaseEnemy and node.is_alive():
+		if node is BaseEnemy and node.is_alive() and not node.is_ally:
 			out.append(node)
 		for c in node.get_children():
 			_find_enemies(c, out)
@@ -889,7 +889,7 @@ class _MeteorFX extends Node2D:
 	func _damage_in_radius(node: Node) -> void:
 		if node is BaseEnemy:
 			var enemy := node as BaseEnemy
-			if enemy.is_alive() and target_pos.distance_to(enemy.global_position) <= blast_radius:
+			if enemy.is_alive() and not enemy.is_ally and target_pos.distance_to(enemy.global_position) <= blast_radius:
 				var kb: Vector2 = (enemy.global_position - target_pos).normalized()
 				enemy.take_damage(damage, kb, meteor_color, true)
 		for c in node.get_children():

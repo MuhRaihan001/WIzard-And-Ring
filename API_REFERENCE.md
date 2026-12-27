@@ -1,144 +1,406 @@
-# Wizard And Ring (`no.1-magician`) — API Reference
+# Wizard And Ring (`no.1-magician`) — API Reference & Ready-to-Use Templates
 
-Panduan singkat & praktis untuk menggunakan semua sistem, *autoload*, *base class*, *collision layer*, dan *z-index* di project ini. Semua method publik juga sudah dilengkapi doc-comment `##` agar langsung muncul di **Godot Script Editor (`F1` / Ctrl+Click)**.
+Panduan lengkap semua **Autoload**, **Base Class**, **Sistem Combat/Ekonomi/Sosial**, **Kontrol**, dan **Template GDScript siap copy-paste** untuk project **Wizard And Ring** (Godot 4.5.1).
 
 ---
 
-## 1. Standar Collision Layer & Mask (`project.godot`)
+## 0. Daftar Kontrol & Input Actions (`project.godot`)
+
+| Input Action / Key | Tombol Default | Fungsi |
+| :--- | :---: | :--- |
+| `ui_up/down/left/right` | `W A S D` / Arrow | Gerak 4 arah |
+| `run` | `Shift` | Lari |
+| `attack` | `Klik Kanan` | Serangan melee 3-hit combo |
+| `dodge` | `Q` | Dodge pendek + i-frames (`18 ST`) |
+| `dash` | `E` | Burst Dash elemental menembus musuh (`16 ST`) |
+| `parry` | `R` | Parry stance (`10 ST`) — balas stagger / pantul proyektil + pulih `30 ST` |
+| `skill_1` / `skill_2` / `skill_3` / `ultimate` / `skill_5` | `Z` / `X` / `C` / `V` / `B` | Skill form (`B` khusus slot ke-5 Mecha Form) |
+| `transform` | `Shift + F` | Berubah / kembali ke wujud manusia |
+| `change_char` | `Tab` | Buka menu ganti karakter (Han ↔ Reinhard lintas map) |
+| Inventory / Save / Raid / Mute | `I` / `F5` / `F8` / `M` | Buka tas / Quick Save / Trigger Raid Desa / Mute BGM |
+
+---
+
+## 1. Standar Collision Layer & Mask
 
 | Layer | Bit | Nama | Dipakai Oleh |
 | :---: | :---: | :--- | :--- |
 | **1** | `1` (`1 << 0`) | `World` | TileMap (`WaterAndCliffs`, `Structures`), `MapBounds` |
 | **2** | `2` (`1 << 1`) | `Player` | `Han`, `Reinhard`, semua `BaseForm` |
-| **3** | `4` (`1 << 2`) | `NPC` | `BaseNpc` & turunannya |
+| **3** | `4` (`1 << 2`) | `NPC` | `BaseNpc`, `VillageNpc`, `BaseEnemy`, `BossEnemy` |
 | **4** | `8` (`1 << 3`) | `Hitbox` | `HitBox` (`Area2D` serangan/skill) |
 
-**Aturan Mask Default:**
-- **Player / Form:** `layer = 2`, `mask = 1 | 4` (`5` → tabrak World & NPC, tidak saling tabrak antar-karakter playable).
-- **NPC:** `layer = 4`, `mask = 1 | 2` (`3` → tabrak World & Player).
-- **NPC Interaction `Area2D`:** `layer = 0`, `mask = 2` (hanya mendeteksi Player).
-- **HitBox:** `layer = 8`, `mask = 2 | 4` (`6` → mendeteksi Player & NPC, otomatis abaikan `owner_node`).
-
----
-
-## 2. Standar Z-Index & Y-Sort
-
-| Layer / Node | `z_index` | `y_sort_enabled` | Keterangan |
-| :--- | :---: | :---: | :--- |
-| `MainMap/Ground` | `-3` | `false` | Rumput, jalan, ladang |
-| `MainMap/WaterAndCliffs` | `-2` | `false` | Kolam air, tebing, gua, tangga |
-| `MainMap/GroundDecor` | `-1` | `false` | Bunga, batu pijakan, alang-alang, jamur |
-| `MainMap/Structures` & Entities (`Player`, `Rein`, `NPC`, `Forms`) | `0` | `true` | Rumah, lumbung, pagar, batang pohon, & karakter saling Y-Sort |
-| After-Image (`YellowForm`) | `-1` | `false` | Selalu di belakang karakter |
-| `MainMap/Canopy` | `2` | `false` | Tajuk pohon & puncak atap (karakter lewat di belakangnya) |
-
----
-
-## 3. Autoload: `Camera` (`scripts/src/system/camera.gd`)
-
-Kontrol kamera global. Semua animasi bersifat **awaitable** dan otomatis menghentikan tween sebelumnya agar tidak bentrok.
-
+### Template Setup Collision
 ```gdscript
-# Registrasi & batas map
-Camera.set_camera($Camera2D)
-Camera.set_limits(left, top, right, bottom)
-Camera.set_limits_from_rect(Rect2i(-13, 4, 72 * 16, 46 * 16))
+# Player / Form
+collision_layer = 1 << 1
+collision_mask = (1 << 0) | (1 << 2)
 
-# Gerak & zoom (bisa di-await)
-await Camera.move_camera(Vector2(100, 0), true, 0.5)
-await Camera.set_zoom(Vector2(2.0, 2.0), true, 0.3)
-await Camera.move_camera_with_zoom(Vector2.ZERO, Vector2(1.5, 1.5), true, 0.4)
-await Camera.return_camera_to_normal_state(true, 0.4)
+# Enemy / Boss
+collision_layer = 1 << 2
+collision_mask = (1 << 0) | (1 << 1) | (1 << 2)
 
-# Efek sinematik
-await Camera.shake_camera(12.0, 0.3)
-await Camera.showcase_zoom(Vector2(2.5, 2.5), 0.4, 0.6)
+# Area2D Pendeteksi Player (Portal / Interaksi NPC)
+collision_layer = 0
+collision_mask = 1 << 1
 ```
 
 ---
 
-## 4. Autoload: `TextBox` (`scripts/src/system/dialog.gd`)
+## 2. Autoload: `Camera` (`scripts/src/system/camera.gd`)
 
-Menampilkan dialog 1 baris maupun percakapan panjang dengan gambar/cutscene.
+Kontrol kamera global. Semua animasi bersifat **awaitable**.
 
+### Template Siap Pakai
 ```gdscript
-# 1 baris cepat
-TextBox.say("Han", "Ayo kita periksa gua di utara!")
+# Set batas kamera sesuai ukuran map
+Camera.set_limits_from_rect(Rect2i(-13, 4, 92 * 16, 60 * 16))
 
-# Multi-baris + gambar opsional
+# Efek getar & zoom sinematik
+await Camera.shake_camera(10.0, 0.25)
+await Camera.set_zoom(Camera.default_zoom * 1.25, true, 0.2)
+await Camera.showcase_zoom(Vector2(2.5, 2.5), 0.4, 0.6)
+await Camera.return_camera_to_normal_state(true, 0.3)
+```
+
+---
+
+## 3. Autoload: `TextBox` (`scripts/src/system/dialog.gd`)
+
+Dialog 1 baris, multi-baris dengan cutscene, hingga dialog pilihan interaktif.
+
+### Template Siap Pakai
+```gdscript
+# 1) Dialog cepat 1 baris
+TextBox.say("Han", "Ayo kita periksa reruntuhan selatan!")
+
+# 2) Dialog multi-baris + gambar opsional
 TextBox.start_dialog([
-    {"name": "Villager", "text": "Halo petualang!"},
-    {"name": "Venuz", "text": "Menyerahlah!", "image": "res://cutscenes/prolog/han.png"},
+    {"name": "Elder Marcus", "text": "Selamat datang di Magician's Village."},
+    {"name": "Han", "text": "Terima kasih, tetua!", "image": "res://cutscenes/prolog/han.png"},
 ], true) # true = tampilkan tombol Skip
 
-# Cek status & tutup paksa
-if TextBox.is_open():
-    TextBox.close()
+# 3) Dialog interaktif dengan pilihan (tombol 1-4)
+TextBox.start_choice_dialog("Bram", "Mau bantu panen gandum hari ini?", [
+    {"label": "Tentu, ayo!", "callback": func(): NpcRelation.change_score("Bram", 10, true, "Membantu panen")},
+    {"label": "Maaf, sedang sibuk.", "callback": func(): TextBox.say("Bram", "Tidak apa-apa, lain kali ya.")},
+])
 ```
 
 **Signals:** `TextBox.textbox_start`, `TextBox.textbox_end`
 
 ---
 
-## 5. `BaseCharacter` (`scripts/src/base/BaseChar.gd`)
+## 4. Autoload: `SFX` (`scripts/src/system/sfx_manager.gd`)
 
-Parent class untuk semua karakter playable (`Han`, `Reinhard`, dan `BaseForm`).
+Pemutar sound effect stereo prosedural dengan pitch jitter & pool audio player.
 
-### Method & Properti Utama
-| API | Kegunaan |
-| :--- | :--- |
-| `take_damage(amount)` / `heal(amount)` | Kurangi/tambah HP (emit `health_changed` & `died`) |
-| `is_alive() -> bool` | Cek apakah `health > 0` |
-| `set_bonus_damage(amount)` / `get_total_damage()` | Tambah bonus damage serangan |
-| `give_damage()` | Emit `damage_trigger(get_total_damage())` |
-| `get_facing_vector() -> Vector2` | Arah hadap karakter (`LEFT`, `RIGHT`, `UP`, `DOWN`) |
-| `allow_transform(bool)` | Izinkan/larang transformasi |
-| `await transform(form)` / `await transform_back()` | Transformasi dengan shake + showcase zoom |
-| `set_character_active(bool)` | Aktif/nonaktifkan physics, visibility, & collision |
-
-**Signals:** `damage_trigger(total_damage)`, `health_changed(current, max_hp)`, `died`
-
----
-
-## 6. `BaseForm` (`scripts/src/base/BaseForm.gd`)
-
-Parent class untuk semua form transformasi. Sudah otomatis menonaktifkan `_process` & `_physics_process` saat tidak aktif.
-
-### Template Membuat Form Baru
+### Template Siap Pakai
 ```gdscript
-extends BaseForm
-class_name MyNewForm
+# Format: SFX.play(sfx_name, volume_db, pitch_jitter, base_pitch)
+SFX.play("slash", 0.0, 0.04, 1.0)
+SFX.play("slash_heavy", 2.0, 0.03)
+SFX.play("hit", 0.5, 0.06)
+SFX.play("hit_heavy", 1.5, 0.04)
+SFX.play("crit", 1.5, 0.03)
+SFX.play("stagger", 2.0, 0.02)
+SFX.play("dodge", -1.0, 0.06)
+SFX.play("transform", 2.5, 0.0)
+SFX.play("portal", -1.0, 0.03)
 
-func on_form_enter() -> void:
-    # Dipanggil otomatis saat baru berubah ke form ini
-    set_bonus_damage(5.0)
-
-func on_form_exit() -> void:
-    # Dipanggil otomatis sebelum kembali ke karakter asal (reset buff/timer di sini!)
-    super.on_form_exit()
-
-func handle_special_input() -> bool:
-    if Input.is_action_just_pressed("skill_1"):
-        TextBox.say(name, "Skill aktif!")
-        return true
-    return super.handle_special_input() # wajib dipanggil agar tombol "transform" tetap jalan
+# SFX Elemental Form:
+# ruby_rage, ruby_fire, ruby_meteor
+# clock_up, clock_over, sapphire_shards, sapphire_time_pulse, sapphire_zero
+# topaz_dash, topaz_thunder, topaz_storm
+# onyx_shadow, onyx_blink, onyx_eclipse
+# rose_blossom, rose_sanctuary, rose_tempest
+# mecha_slam, mecha_rockets, mecha_cannon
 ```
 
 ---
 
-## 7. `BaseNpc` (`scripts/src/base/BaseNpc.gd`)
+## 5. Autoload: `BGM` (`scripts/src/system/bgm_manager.gd`)
 
-Parent class untuk NPC pasif/interaktif. Pastikan scene NPC memiliki child `Area2D` + `CollisionShape2D` untuk radius interaksi.
+Manajemen musik latar otomatis (crossfade *Village Lo-Fi* ↔ *Dark Battle*, ducking saat Ultimate/Transform, dan toggle mute `M`).
 
-### Method & Properti Utama
-| API | Kegunaan |
-| :--- | :--- |
-| `@export max_health`, `speed`, `attack_detection_radius`, `is_attackable` | Konfigurasi langsung dari Inspector |
-| `take_damage(amount)` / `heal(amount)` / `is_alive()` | Manajemen HP NPC (otomatis stop physics & hide saat mati) |
-| `move_to(goal: Vector2, threshold := 5.0) -> bool` | Gerakkan NPC ke koordinat target + animasi jalan |
-| `face_target(target: Node2D)` | Hadapkan animasi idle ke target |
+### Template Siap Pakai
+```gdscript
+# Turunkan volume BGM sementara saat momen epik (Ultimate / Transform)
+BGM.duck(-6.5, 1.1)
 
-### Template Membuat NPC Baru
+# Toggle mute secara programatik
+BGM.toggle_mute()
+```
+
+---
+
+## 6. Autoload: `CombatFX` (`scripts/src/system/combat_fx.gd`)
+
+Semua VFX prosedural, proyektil, laser beam, meteor, telegraph ring, hitstop, combo counter, dan Boss HP bar.
+
+### Template Siap Pakai
+```gdscript
+# Hitstop (aman dengan Clock Up time_scale!) & Screen Flash
+CombatFX.hitstop(0.06)
+CombatFX.screen_flash(Color(0.3, 0.9, 1.0, 0.35), 0.25)
+CombatFX.set_screen_tint(Color(0.05, 0.35, 0.55, 0.22), 0.25) # alpha 0 untuk reset
+
+# Efek visual instan
+CombatFX.spawn_slash(global_position, get_facing_vector(), get_theme_color(), 26.0)
+CombatFX.spawn_hit_spark(global_position, Color.GOLD, 14, 125.0)
+CombatFX.spawn_shockwave(global_position, 80.0, Color.CYAN, 0.4, 4.0)
+CombatFX.spawn_magic_circle(global_position + Vector2(0, 6), 44.0, Color.MAGENTA, 0.7)
+CombatFX.spawn_lightning(from_pos, to_pos, Color.YELLOW, 0.25)
+CombatFX.spawn_damage_number(global_position, 45, Color.GOLD, true, "CRIT ")
+CombatFX.spawn_floating_title(global_position + Vector2(0, -24), "PARRY!", Color.GOLD)
+
+# Serangan proyektil / beam / meteor player (otomatis abaikan Ally!)
+CombatFX.spawn_projectile(global_position, dir, 250.0, Color.ORANGE, 18.0, 5.0, false, 1.0)
+CombatFX.spawn_beam(global_position, dir, 210.0, Color.PURPLE, 20.0, 0.45)
+CombatFX.spawn_meteor_strike(target_pos, Color.ORANGE_RED, 46.0, 32.0)
+
+# Serangan musuh / boss (otomatis bisa di-Parry & dipantulkan player!)
+CombatFX.spawn_telegraph_ring(global_position, 72.0, Color(1.0, 0.2, 0.25), 0.55)
+CombatFX.spawn_enemy_projectile(global_position, dir, 165.0, Color.MAGENTA, 14.0, 5.0, 2.2)
+
+# Boss HUD & Ultimate Cut-In
+CombatFX.show_boss_bar("Lord Venuz", hp, max_hp)
+CombatFX.update_boss_bar(hp, max_hp, is_enraged)
+CombatFX.hide_boss_bar()
+CombatFX.spawn_ultimate_cutin("Onyx", "SHADOW EXPLOSION", Color(0.62, 0.25, 1.0))
+```
+
+---
+
+## 7. `BaseCharacter` (`scripts/src/base/BaseChar.gd`)
+
+Parent class untuk `Han`, `Reinhard`, dan semua `BaseForm`. Sudah mencakup:
+- **3-hit Melee Combo**, **Dodge (`Q`)**, **Burst Dash (`E`)**, **Parry (`R`)**
+- **Stamina System** + regen otomatis
+- **Health Regeneration** (`4.0 HP/s` setelah `4.5s` tidak terkena damage/recoil)
+- **Damage/Heal/Invulnerability/Revive** + Transformasi
+
+### Template Membuat Karakter Playable Baru
+```gdscript
+extends BaseCharacter
+class_name MyPlayableChar
+
+func _character_ready() -> void:
+    allow_transform(true)
+
+func can_attack() -> bool:
+    return true
+
+func get_theme_color() -> Color:
+    return Color(0.4, 0.9, 1.0)
+
+func handle_special_input() -> bool:
+    if Input.is_action_just_pressed("transform") and can_transform:
+        # Panggil transform ke form tujuan
+        return true
+    return false
+```
+
+### Method Penting `BaseCharacter`
+```gdscript
+# Damage (dengan dukungan Parry otomatis!)
+player.take_damage_from(15.0, attacker_node)
+player.take_damage(15.0)
+player.heal(25.0)
+player.grant_invulnerability(1.2)
+player.reset_health_regen_delay()
+
+# Stamina
+if player.has_stamina(20.0):
+    player.consume_stamina(20.0)
+player.add_stamina(30.0)
+
+# Cari musuh hostile sekitar (otomatis abaikan Ally/Shadow Summon!)
+var foes: Array[BaseEnemy] = player.get_nearby_enemies(110.0)
+```
+
+---
+
+## 8. `BaseForm` (`scripts/src/base/BaseForm.gd`)
+
+Parent class semua form transformasi. Mendukung hingga **5 slot skill (`Z, X, C, V, B`)**, cooldown real-time, stamina cost per slot, warna aksen HUD per slot, Form Break (`30% HP` kembali ke manusia jika kena lethal hit), dan animasi `transform_in` / `activate` / `skill_2` / `skill_3` / `ultimate`.
+
+### Template Membuat Form Transformasi Baru
+```gdscript
+extends BaseForm
+class_name EmeraldForm
+
+func get_theme_color() -> Color:
+    return Color(0.2, 0.92, 0.55)
+
+func get_element_type() -> String:
+    return "bloom" # "fire" | "ice" | "lightning" | "shadow" | "bloom" | "heavy"
+
+func get_skill_names() -> Dictionary:
+    return {
+        "skill_1": "Gale",
+        "skill_2": "Blades",
+        "skill_3": "Cyclone",
+        "ultimate": "Tempest",
+        # Opsional tambah "skill_5": "Extra" untuk tombol B!
+    }
+
+func get_skill_stamina_cost(slot: String) -> float:
+    match slot:
+        "skill_1": return 15.0
+        "skill_2": return 20.0
+        "skill_3": return 25.0
+        "ultimate": return 40.0
+        _: return super.get_skill_stamina_cost(slot)
+
+func _use_skill_1() -> bool:
+    if not is_skill_ready("skill_1") or not try_consume_skill_stamina("skill_1"):
+        return false
+    start_cooldown("skill_1", 2.0)
+    play_skill_activation("GALE BURST", 8.0, "activate", "rose_blossom")
+    CombatFX.spawn_shockwave(global_position, 72.0, get_theme_color(), 0.35, 4.0)
+    deal_aoe_damage(72.0, 26.0, get_theme_color())
+    return true
+
+func _use_ultimate() -> bool:
+    if not is_skill_ready("ultimate") or not try_consume_skill_stamina("ultimate"):
+        return false
+    start_cooldown("ultimate", 9.0)
+    _cast_ult()
+    return true
+
+func _cast_ult() -> void:
+    await play_ultimate_activation("EMERALD TEMPEST", "rose_tempest")
+    deal_aoe_damage(130.0, 65.0, get_theme_color(), true)
+```
+
+### Ringkasan Skill Semua Form Saat Ini
+| Form | `Z` (Skill 1) | `X` (Skill 2) | `C` (Skill 3) | `V` (Ultimate) | `B` (Skill 5) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Ruby** (`RedForm`) | *Rage Mode* (Low HP = makin sakit, hingga `+48` dmg & `2×` skill) | *Fireball Volley* | *Flame Spin* | *Crimson Meteor* | — |
+| **Sapphire** (`BlueForm`) | *Clock Up* (dunia `0.05×`, player mulus `1×` 60 FPS) | *Chrono Shards* (Clock Up) | *Time Pulse* (Clock Up) | *Absolute Zero* (Clock Up) | — |
+| **Topaz** (`YellowForm`) | *Lightning Dash* | *Thunder Bolt* | *Volt Surge* | *Thunder God Storm* | — |
+| **Onyx** (`BlackForm`) | *Shadow Dominate* (jadikan monster ally, kecuali Boss) | *Shadow Summon* (`ARISE!` spawn monster shadow) | *Shadow Beam* | *Shadow Explosion* | — |
+| **Rose** (`PinkForm`) | *Blossom Storm* (+25 Heal) | *Petal Cutter* | *Sanctuary* | *Sakura Tempest* | — |
+| **Mecha** (`MechaForm`) | *Mimic: Rage* (`-20% HP`) | *Mimic: Clock Up* (`-20% HP`) | *Mimic: Dash* (`-20% HP`) | *Mimic: Nova* (`-20% HP`) | *Mimic: Blossom* (`-20% HP`) |
+
+### Elemental Combo Synergies (Otomatis di `BaseEnemy.take_damage`)
+| Status Awal | Serangan Pemicu | Reaksi | Efek |
+| :--- | :--- | :--- | :--- |
+| **Frozen** (`ice`) | `shadow` / `heavy` | **SHATTER!** | `2.0×` Damage + `35` bonus Poise dmg |
+| **Wet** (`ice` / `bloom`) | `lightning` | **ELECTROCUTE!** | `1.75×` Damage + `18` bonus Poise dmg |
+| **Frozen** (`ice`) | `fire` | **MELT!** | `1.65×` Damage |
+| **Burning** (`fire`) | `lightning` | **OVERLOAD!** | `1.55×` Damage + ledakan + `22` Poise dmg |
+| **Wet** (`ice` / `bloom`) | `bloom` | **BLOOM!** | `1.5×` Damage + Heal `+10 HP` ke player |
+
+---
+
+## 9. `BaseEnemy` & `BossEnemy` (`scripts/src/base/BaseEnemy.gd`, `BossEnemy.gd`)
+
+Sistem musuh dengan Poise/Stagger (`1.65×` damage saat stagger), respawn cooldown persisten antar-reload map, sistem **Temporary Ally / Shadow Summon**, dan AI Boss (anti-stuck, strafe, anti-spam armor, Shadow Dodge + Counter-Slash).
+
+### Template Membuat Musuh / Boss Baru
+```gdscript
+extends BaseEnemy
+class_name GoblinShaman
+
+func _ready() -> void:
+    enemy_name = "Goblin Shaman"
+    max_health = 70.0
+    max_poise = 50.0
+    speed = 62.0
+    attack_damage = 11.0
+    respawn_cooldown = 45.0
+    super._ready()
+```
+
+### Template Mengubah Monster Jadi Ally / Shadow Summon
+```gdscript
+# Jadikan monster di sekitar sebagai temporary ally (14 detik, non-Boss)
+if enemy.convert_to_ally(player, 14.0, false):
+    print("Berhasil mendominasi ", enemy.enemy_name)
+
+# Spawn Shadow Summon dari PackedScene monster (18 detik, texture shadow)
+var summon := load("res://entity/enemy/goblin.tscn").instantiate() as BaseEnemy
+get_tree().current_scene.get_node("Map").add_child(summon)
+summon.global_position = player.global_position + Vector2(24, 0)
+summon.convert_to_ally(player, 18.0, true)
+```
+
+---
+
+## 10. `MainScene`, `MapPortal`, & `ChangeCharacterController`
+
+Mendukung transisi map dengan screen fade sekaligus **memori posisi & map terpisah** untuk Han dan Reinhard.
+
+### Template Pindah Map & Ganti Karakter
+```gdscript
+# 1) Pindah map lewat skrip
+var main_scene := get_tree().current_scene
+main_scene.transition_to_map(
+    "res://scene/maps/suncrest_village.tscn",
+    Vector2(110, 444),
+    Rect2i(-13, 4, 1472, 960),
+    "Suncrest Town"
+)
+
+# 2) Ganti karakter (otomatis pindah ke map tempat Han/Rein berada!)
+var switcher: ChangeCharacterController = main_scene.get_node("change_character")
+switcher.switch_to(main_scene.rein_char)
+
+# 3) Simpan / baca lokasi terakhir karakter
+main_scene.save_character_location(main_scene.han_char)
+var loc: Dictionary = main_scene.get_character_location(main_scene.rein_char)
+# loc = { "map_path", "position", "map_limits", "location_title" }
+```
+
+---
+
+## 11. Autoload Ekonomi, Inventori, Toko, Sosial & Raid
+
+### `PlayerInventory` (`scripts/src/system/player_inventory.gd`) & `ShopUI` (`shop_inventory_ui.gd`)
+```gdscript
+# Kelola Gold & Item
+PlayerInventory.add_gold(50)
+if PlayerInventory.spend_gold(30):
+    PlayerInventory.add_item("bread", 2)
+
+if PlayerInventory.has_item("potion", 1):
+    PlayerInventory.use_item("potion", active_player)
+
+# Buka menu toko NPC (harga otomatis dipengaruhi relasi NPC!) atau Inventori
+ShopUI.open_shop("Milo", "Bakery", ["bread", "cake"])
+ShopUI.open_inventory()
+```
+
+### `NpcRelation` (`scripts/src/system/npc_relation.gd`)
+Relasi terpisah antara `Han` dan `Rein`, sistem hari game, memori kejadian, gosip antar-NPC, misi ekonomi, cooldown respawn musuh, dan Auto-Save JSON (`user://save_data.json`).
+```gdscript
+# Ubah & baca skor relasi untuk karakter aktif (Han atau Rein)
+var score: int = NpcRelation.get_score("Bram")
+NpcRelation.change_score("Bram", 10, true, "Menolong desa dari slime")
+
+# Cek status & simpan/muat manual
+NpcRelation.save_game(true)
+NpcRelation.load_game()
+```
+
+### `VillageEconomy` (`scripts/src/system/village_economy.gd`) & `VillageRaid` (`village_raid.gd`)
+```gdscript
+# Cek & ubah stok sumber daya desa
+var stock: int = VillageEconomy.get_stock("bread")
+VillageEconomy.add_stock("wheat", 3)
+VillageEconomy.consume_stock("wheat", 1)
+
+# Picu event serangan monster ke desa secara manual (atau tekan F8)
+VillageRaid.trigger_raid()
+```
+
+---
+
+## 12. `BaseNpc`, `VillageNpc`, `HitBox`, & `HealthHUD`
+
+### Template NPC Interaktif Sederhana (`BaseNpc`)
 ```gdscript
 extends BaseNpc
 
@@ -147,119 +409,21 @@ func _can_interact() -> bool:
 
 func _interact_with_player() -> void:
     super._interact_with_player()
-    TextBox.start_dialog([
-        {"name": "Penjaga", "text": "Hati-hati di dekat gua utara!"},
-    ])
+    TextBox.say("Penjaga", "Hati-hati, monster makin agresif di hutan selatan!")
 ```
 
-**Signals:** `npc_dead`, `health_changed(current, max_hp)`
-
----
-
-## 8. `HitBox` (`scripts/src/system/hitbox.gd`)
-
-Komponen `Area2D` untuk serangan melee/skill. Otomatis memanggil `take_damage(damage)` pada target yang tersentuh.
-
+### Template `HitBox` (`scripts/src/system/hitbox.gd`)
 ```gdscript
-# Contoh pemakaian di dalam karakter atau form:
 @onready var attack_hitbox: HitBox = $HitBox
 
 func _start_attack() -> void:
     super._start_attack()
-    attack_hitbox.enable_hitbox(0.25, get_total_damage()) # aktif 0.25 detik lalu mati otomatis
+    attack_hitbox.enable_hitbox(0.25, get_total_damage())
 ```
 
-**Signal:** `hitbox_hit_something(target: Node2D)`
-
----
-
-## 9. `ChangeCharacterController` & `SelectRingUI`
-
-- **`ChangeCharacterController`** (`scripts/src/system/change_character.gd`):
-  - `switch_to(next_char: BaseCharacter)` — Pindah karakter (otomatis `transform_back` dulu jika sedang berubah form).
-  - `get_current_character() -> BaseCharacter`
-  - `is_busy() -> bool`
-  - **Signals:** `character_changed(new_player)`, `main_char(char)`
-- **`SelectRingUI`** (`scripts/src/system/select_ring.gd`):
-  - `open()`, `close()`, `toggle()`, `is_open()`
-  - `set_ring_visible(ring_name: String, is_visible: bool)`
-- **`HanCharacter`** (`scripts/src/han.gd`):
-  - `set_ring_unlocked("RedRing", true)` / `has_ring("RedRing")`
-
----
-
-## 10. `BaseEnemy` (`scripts/src/base/BaseEnemy.gd`)
-
-Parent class untuk musuh dengan AI *patrol → chase → melee attack → hurt/knockback → death* serta *floating HP bar* otomatis.
-
+### Template `HealthHUD` (`scripts/src/system/health_hud.gd`)
 ```gdscript
-# Contoh instance musuh (entity/enemy/slime.tscn)
-# Semua parameter bisa langsung diubah lewat Inspector:
-# - enemy_name, max_health, speed, attack_damage
-# - detection_radius, leash_radius, attack_range, attack_cooldown
-# - show_hp_bar_always (aktifkan untuk Mini-Boss / Boss)
-
-enemy.take_damage(25.0, knockback_dir)
+# Re-bind HUD ke karakter / form aktif atau refresh bar HP & Stamina
+health_hud.set_character(active_character)
+health_hud.refresh()
 ```
-
-**Signals:** `enemy_died(enemy)`, `health_changed(current_health, max_hp)`
-
----
-
-## 11. `MapPortal` & Transisi Map (`scripts/src/system/map_portal.gd`)
-
-Untuk berpindah antar-map tanpa mereset status pemain, pasang node `Area2D` dengan script `MapPortal` + `CollisionShape2D`, lalu isi di Inspector:
-- `target_map_path` (contoh: `"res://scene/maps/wilderness_map.tscn"`)
-- `spawn_position` (posisi muncul pemain di map tujuan)
-- `map_limits` (`Rect2i` batas kamera map tujuan)
-- `location_title` (nama area yang muncul saat masuk map)
-
-Atau panggil langsung lewat skrip dari mana saja:
-```gdscript
-get_tree().current_scene.transition_to_map(
-    "res://scene/maps/wilderness_map.tscn",
-    Vector2(563, 100),
-    Rect2i(-13, 4, 1152, 736),
-    "Outer Forest"
-)
-```
-
----
-
-## 12. Autoload: `CombatFX` (`scripts/src/system/combat_fx.gd`)
-
-Sistem efek visual prosedural & *combat juice* tanpa aset eksternal tambahan.
-
-```gdscript
-# Hitstop & efek layar
-await CombatFX.hitstop(0.05)
-CombatFX.screen_flash(Color(1, 0.3, 0.1, 0.35), 0.2)
-CombatFX.set_screen_tint(Color(0.05, 0.35, 0.55, 0.22), 0.25)
-
-# Efek serangan & skill
-CombatFX.spawn_slash(global_position, get_facing_vector(), get_theme_color(), 24.0)
-CombatFX.spawn_hit_spark(pos, Color.YELLOW, 12, 120.0)
-CombatFX.spawn_shockwave(pos, 70.0, Color.CYAN, 0.4, 4.0)
-CombatFX.spawn_lightning(from_pos, to_pos, Color.YELLOW, 0.2)
-CombatFX.spawn_transform_burst(pos, form.get_theme_color())
-CombatFX.spawn_damage_number(pos, 32, Color.GOLD, true, "CRIT ")
-```
-
-### Ringkasan Skill Semua Form (`Z` / `X` / `C` / `V`)
-| Form | `Z` (Skill 1) | `X` (Skill 2) | `C` (Skill 3) | `V` (Ultimate) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ruby** (`RedForm`) | *Rage Mode* | *Fireball Volley* (3 bola api) | *Flame Spin* (putaran api AoE) | *Crimson Meteor* (hujan 5 meteor) |
-| **Sapphire** (`BlueForm`) | *Clock Up* | *Chrono Shards* (3 es tembus) | *Time Pulse* (gelombang waktu) | *Absolute Zero* (8 laser es + ledakan) |
-| **Topaz** (`YellowForm`) | *Lightning Dash* | *Thunder Bolt* (petir berantai) | *Volt Surge* (8 petir radial) | *Thunder God Storm* (badai 6 petir langit) |
-| **Onyx** (`BlackForm`) | *Shadow Nova* | *Void Orbs* (3 bola bayangan) | *Phantom Blink* (teleport + tebas) | *Eclipse Singularity* (tarik + ledakan gelap) |
-| **Rose** (`PinkForm`) | *Blossom Storm* | *Petal Cutter* (4 kelopak tajam) | *Sanctuary* (kebal 2s + heal) | *Sakura Tempest* (badai kelopak + heal +35) |
-| **Mecha** (`MechaForm`) | *Overdrive Slam* | *Plasma Rockets* (2 misil) | *Aegis Thruster* (boost + kebal) | *Hyper Plasma Cannon* (laser raksasa) |
-
----
-
-## 13. `HealthHUD` (`UI/health_hud.tscn` · `scripts/src/system/health_hud.gd`)
-
-HUD bar HP otomatis di pojok kiri atas layar:
-- Otomatis menyinkronkan HP saat ganti karakter, berubah form, terkena damage, atau menerima heal (HP form selalu terhubung ke HP karakter utama).
-- Menampilkan nama karakter/form + strip warna tema, *damage-trail* kuning tertunda, angka `HP / MaxHP`, serta efek kedip merah saat HP ≤ 25%.
-- Method publik: `set_character(character: BaseCharacter)`, `refresh()`.

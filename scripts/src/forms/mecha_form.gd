@@ -9,6 +9,7 @@ const IMITATION_HP_COST_RATIO: float = 0.20
 
 # Red Imitation — Rage Mode
 const RAGE_BONUS_DAMAGE: float = 12.0
+const RAGE_LOW_HP_MAX_BONUS: float = 36.0
 const RAGE_MIN_HEALTH: float = 5.0
 const HEALTH_DRAIN_INTERVAL: float = 1.0
 const HEALTH_DRAIN_AMOUNT: float = 1.0
@@ -286,7 +287,7 @@ func _use_skill_1() -> bool:
 	rage_mode = true
 	_rage_drain_timer = 0.0
 	_ember_timer = 0.0
-	set_bonus_damage(RAGE_BONUS_DAMAGE)
+	_update_rage_bonus_damage()
 
 	_play_mimic_activation("MIMIC: RAGE", COLOR_RED, "mimic_red", "ruby_rage", 10.0)
 	CombatFX.screen_flash(Color(1.0, 0.25, 0.05, 0.35), 0.22)
@@ -506,28 +507,45 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
+func _get_missing_hp_ratio() -> float:
+	if not is_instance_valid(current_char):
+		return 0.0
+	return clampf(1.0 - (current_char.health / BaseCharacter.MAX_HEALTH), 0.0, 1.0)
+
+
+func _update_rage_bonus_damage() -> void:
+	if not rage_mode:
+		set_bonus_damage(0.0)
+		return
+	var missing := _get_missing_hp_ratio()
+	set_bonus_damage(RAGE_BONUS_DAMAGE + RAGE_LOW_HP_MAX_BONUS * missing)
+
+
 func _process(delta: float) -> void:
 	super._process(delta)
 	var real_delta := clampf(delta / Engine.time_scale if Engine.time_scale > 0.0 else delta, 0.0, 0.05)
 
-	# Rage Mode aura & 1 HP/s drain
+	# Rage Mode berserker scaling (lower HP = higher bonus damage!) & 1 HP/s drain
 	if rage_mode and is_instance_valid(current_char):
 		if current_char.health <= RAGE_MIN_HEALTH:
 			_deactivate_rage_mode()
 		else:
-			_pulse_time += real_delta * 8.0
-			var glow := 1.05 + 0.2 * sin(_pulse_time)
-			modulate = Color(glow + 0.25, 0.85, 0.78, 1.0)
+			_update_rage_bonus_damage()
+			var missing := _get_missing_hp_ratio()
+			_pulse_time += real_delta * (8.0 + missing * 8.0)
+			var glow := 1.05 + (0.2 + missing * 0.25) * sin(_pulse_time)
+			modulate = Color(glow + 0.25 + missing * 0.45, 0.85 - missing * 0.25, 0.78 - missing * 0.28, 1.0)
 			_ember_timer -= real_delta
 			if _ember_timer <= 0.0:
-				_ember_timer = 0.07
+				_ember_timer = lerpf(0.075, 0.032, missing)
 				var offset := Vector2(randf_range(-10, 10), randf_range(-4, 8))
-				var ember_col := Color(1.0, randf_range(0.25, 0.7), 0.1)
-				CombatFX.spawn_aura_particle(global_position + offset, ember_col, 34.0, 3.0, 0.45)
+				var ember_col := Color(1.0, randf_range(0.2, 0.65 - missing * 0.3), 0.08)
+				CombatFX.spawn_aura_particle(global_position + offset, ember_col, 34.0 + missing * 22.0, 3.0 + missing * 1.4, 0.45)
 			_rage_drain_timer += real_delta
 			if _rage_drain_timer >= HEALTH_DRAIN_INTERVAL:
 				_rage_drain_timer = 0.0
 				current_char.health = maxf(1.0, current_char.health - HEALTH_DRAIN_AMOUNT)
+				current_char.reset_health_regen_delay()
 				current_char.health_changed.emit(current_char.health, BaseCharacter.MAX_HEALTH)
 
 	# Clock Up real-time movement & stamina drain

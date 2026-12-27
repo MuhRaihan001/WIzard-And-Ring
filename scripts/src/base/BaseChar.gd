@@ -505,7 +505,7 @@ func get_nearby_enemies(radius: float) -> Array[BaseEnemy]:
 
 
 func _collect_enemies_recursive(node: Node, radius: float, out: Array[BaseEnemy]) -> void:
-	if node is BaseEnemy and node.is_alive():
+	if node is BaseEnemy and node.is_alive() and not node.is_ally:
 		if global_position.distance_to(node.global_position) <= radius:
 			out.append(node)
 	for child in node.get_children():

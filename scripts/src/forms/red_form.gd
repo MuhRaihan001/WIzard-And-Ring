@@ -4,6 +4,7 @@ class_name RedForm
 ## Z: Rage Mode | X: Fireball Volley | C: Flame Spin | V: Crimson Meteor
 
 const RAGE_BONUS_DAMAGE: float = 12.0
+const RAGE_LOW_HP_MAX_BONUS: float = 36.0
 const RAGE_MIN_HEALTH: float = 5.0
 const HEALTH_DRAIN_INTERVAL: float = 1.0
 const HEALTH_DRAIN_AMOUNT: float = 1.0
@@ -87,7 +88,7 @@ func _use_skill_2() -> bool:
 	start_cooldown("skill_2", 2.0)
 	play_skill_activation("FIREBALL VOLLEY", 6.0, "skill_2", "ruby_fire")
 	var base_dir := get_facing_vector()
-	var dmg := 18.0 if rage_mode else 14.0
+	var dmg := 14.0 * _get_rage_skill_multiplier()
 	for angle_deg in [-18.0, 0.0, 18.0]:
 		var dir := base_dir.rotated(deg_to_rad(angle_deg))
 		CombatFX.spawn_projectile(global_position + dir * 10.0, dir, 230.0, Color(1.0, 0.4, 0.1), dmg, 5.0, false, 0.95)
@@ -110,7 +111,7 @@ func _use_skill_3() -> bool:
 	CombatFX.spawn_shockwave(global_position, 68.0, Color(1.0, 0.45, 0.1), 0.35, 4.0)
 	CombatFX.spawn_hit_spark(global_position, Color(1.0, 0.75, 0.2), 16, 130.0)
 	Camera.shake_camera(7.0, 0.2)
-	deal_aoe_damage(68.0, 30.0 if rage_mode else 24.0, get_theme_color())
+	deal_aoe_damage(68.0, 24.0 * _get_rage_skill_multiplier(), get_theme_color())
 	velocity = dir * 120.0
 	move_and_slide()
 	return true
@@ -140,7 +141,7 @@ func _cast_crimson_meteor() -> void:
 		targets.append(global_position + Vector2(cos(ang), sin(ang)) * dist)
 
 	for pos in targets:
-		CombatFX.spawn_meteor_strike(pos, Color(1.0, 0.28, 0.08), 46.0, 36.0 if rage_mode else 28.0)
+		CombatFX.spawn_meteor_strike(pos, Color(1.0, 0.28, 0.08), 46.0, 28.0 * _get_rage_skill_multiplier())
 		await get_tree().create_timer(0.11, true, false, true).timeout
 
 	CombatFX.spawn_shockwave(global_position, 95.0, Color(1.0, 0.3, 0.1), 0.45, 5.0)
@@ -159,7 +160,7 @@ func _activate_rage_mode() -> bool:
 	rage_mode = true
 	health_drain_timer = 0.0
 	_ember_timer = 0.0
-	set_bonus_damage(RAGE_BONUS_DAMAGE)
+	_update_rage_bonus_damage()
 
 	play_skill_activation("RAGE MODE", 10.0, "activate", "ruby_rage")
 	CombatFX.screen_flash(Color(1.0, 0.25, 0.05, 0.35), 0.22)
@@ -183,6 +184,26 @@ func _deactivate_rage_mode(exhausted: bool = false) -> void:
 		CombatFX.spawn_floating_title(global_position + Vector2(0, -24), "RAGE ENDED!", get_theme_color())
 
 
+func _get_missing_hp_ratio() -> float:
+	if not is_instance_valid(current_char):
+		return 0.0
+	return clampf(1.0 - (current_char.health / BaseCharacter.MAX_HEALTH), 0.0, 1.0)
+
+
+func _update_rage_bonus_damage() -> void:
+	if not rage_mode:
+		set_bonus_damage(0.0)
+		return
+	var missing := _get_missing_hp_ratio()
+	set_bonus_damage(RAGE_BONUS_DAMAGE + RAGE_LOW_HP_MAX_BONUS * missing)
+
+
+func _get_rage_skill_multiplier() -> float:
+	if not rage_mode:
+		return 1.0
+	return 1.25 + 0.75 * _get_missing_hp_ratio()
+
+
 func _process(delta: float) -> void:
 	super._process(delta)
 	if not rage_mode or not is_instance_valid(current_char):
@@ -192,16 +213,18 @@ func _process(delta: float) -> void:
 		_deactivate_rage_mode(true)
 		return
 
-	_pulse_time += delta * 8.0
-	var glow := 1.05 + 0.2 * sin(_pulse_time)
-	modulate = Color(glow + 0.25, 0.85, 0.78, 1.0)
+	_update_rage_bonus_damage()
+	var missing := _get_missing_hp_ratio()
+	_pulse_time += delta * (8.0 + missing * 8.0)
+	var glow := 1.05 + (0.2 + missing * 0.25) * sin(_pulse_time)
+	modulate = Color(glow + 0.25 + missing * 0.45, 0.85 - missing * 0.25, 0.78 - missing * 0.28, 1.0)
 
 	_ember_timer -= delta
 	if _ember_timer <= 0.0:
-		_ember_timer = 0.07
+		_ember_timer = lerpf(0.075, 0.032, missing)
 		var offset := Vector2(randf_range(-10, 10), randf_range(-4, 8))
-		var ember_col := Color(1.0, randf_range(0.25, 0.7), 0.1)
-		CombatFX.spawn_aura_particle(global_position + offset, ember_col, 34.0, 3.0, 0.45)
+		var ember_col := Color(1.0, randf_range(0.2, 0.65 - missing * 0.3), 0.08)
+		CombatFX.spawn_aura_particle(global_position + offset, ember_col, 34.0 + missing * 22.0, 3.0 + missing * 1.4, 0.45)
 
 	health_drain_timer += delta
 	if health_drain_timer >= HEALTH_DRAIN_INTERVAL:
