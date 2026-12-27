@@ -39,6 +39,10 @@ func get_skill_stamina_cost(slot: String) -> float:
 	return super.get_skill_stamina_cost(slot)
 
 
+func is_health_draining() -> bool:
+	return rage_mode
+
+
 func play_transform_activation() -> void:
 	super.play_transform_activation()
 	for i in range(12):
@@ -81,7 +85,7 @@ func _use_skill_2() -> bool:
 	if not try_consume_skill_stamina("skill_2"):
 		return false
 	start_cooldown("skill_2", 2.0)
-	play_skill_activation("FIREBALL VOLLEY", 6.0, "skill_2")
+	play_skill_activation("FIREBALL VOLLEY", 6.0, "skill_2", "ruby_fire")
 	var base_dir := get_facing_vector()
 	var dmg := 18.0 if rage_mode else 14.0
 	for angle_deg in [-18.0, 0.0, 18.0]:
@@ -98,7 +102,7 @@ func _use_skill_3() -> bool:
 	if not try_consume_skill_stamina("skill_3"):
 		return false
 	start_cooldown("skill_3", 3.2)
-	play_skill_activation("FLAME SPIN", 10.0, "skill_3")
+	play_skill_activation("FLAME SPIN", 10.0, "skill_3", "ruby_fire")
 	var dir := get_facing_vector()
 	for i in range(4):
 		var ang := float(i) * (PI * 0.5)
@@ -124,7 +128,7 @@ func _use_ultimate() -> bool:
 
 
 func _cast_crimson_meteor() -> void:
-	await play_ultimate_activation("CRIMSON METEOR")
+	await play_ultimate_activation("CRIMSON METEOR", "ruby_meteor")
 	var enemies := get_nearby_enemies(180.0)
 	var targets: Array[Vector2] = []
 	for e in enemies:
@@ -157,7 +161,7 @@ func _activate_rage_mode() -> bool:
 	_ember_timer = 0.0
 	set_bonus_damage(RAGE_BONUS_DAMAGE)
 
-	play_skill_activation("RAGE MODE", 10.0)
+	play_skill_activation("RAGE MODE", 10.0, "activate", "ruby_rage")
 	CombatFX.screen_flash(Color(1.0, 0.25, 0.05, 0.35), 0.22)
 	CombatFX.spawn_shockwave(global_position, RAGE_BURST_RADIUS, Color(1.0, 0.3, 0.1), 0.38, 4.0)
 	CombatFX.spawn_shockwave(global_position, RAGE_BURST_RADIUS * 0.6, Color(1.0, 0.8, 0.2), 0.26, 2.5)
@@ -176,9 +180,7 @@ func _deactivate_rage_mode(exhausted: bool = false) -> void:
 	set_bonus_damage(0.0)
 
 	if exhausted and is_instance_valid(current_char):
-		var host := current_char
-		await host.transform_back(self)
-		TextBox.say(host.name, "I'm Exhausted...")
+		CombatFX.spawn_floating_title(global_position + Vector2(0, -24), "RAGE ENDED!", get_theme_color())
 
 
 func _process(delta: float) -> void:

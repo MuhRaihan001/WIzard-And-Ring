@@ -53,7 +53,7 @@ func _use_skill_1() -> bool:
 	if not try_consume_skill_stamina("skill_1"):
 		return false
 	start_cooldown("skill_1", 3.5)
-	play_skill_activation("BLOSSOM STORM", 10.0)
+	play_skill_activation("BLOSSOM STORM", 10.0, "activate", "rose_blossom")
 
 	if is_instance_valid(current_char):
 		heal(HEAL_AMOUNT)
@@ -78,7 +78,7 @@ func _use_skill_2() -> bool:
 	if not try_consume_skill_stamina("skill_2"):
 		return false
 	start_cooldown("skill_2", 1.6)
-	play_skill_activation("PETAL CUTTER", 5.0, "skill_2")
+	play_skill_activation("PETAL CUTTER", 5.0, "skill_2", "rose_blossom")
 	var base_dir := get_facing_vector()
 	for angle_deg in [-21.0, -7.0, 7.0, 21.0]:
 		var dir := base_dir.rotated(deg_to_rad(angle_deg))
@@ -94,7 +94,7 @@ func _use_skill_3() -> bool:
 	if not try_consume_skill_stamina("skill_3"):
 		return false
 	start_cooldown("skill_3", 4.5)
-	play_skill_activation("SANCTUARY", 8.0, "skill_3")
+	play_skill_activation("SANCTUARY", 8.0, "skill_3", "rose_sanctuary")
 	if is_instance_valid(current_char):
 		current_char.grant_invulnerability(2.0)
 		heal(15.0)
@@ -117,7 +117,7 @@ func _use_ultimate() -> bool:
 
 
 func _cast_sakura_tempest() -> void:
-	await play_ultimate_activation("SAKURA TEMPEST")
+	await play_ultimate_activation("SAKURA TEMPEST", "rose_tempest")
 	if is_instance_valid(current_char):
 		heal(35.0)
 	CombatFX.screen_flash(Color(1.0, 0.65, 0.88, 0.48), 0.35)

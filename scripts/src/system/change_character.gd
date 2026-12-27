@@ -44,9 +44,12 @@ func is_busy() -> bool:
 
 
 ## Smoothly switches control and camera to [param next_char].
-## Automatically reverts any active transformation form first.
+## Automatically reverts any active transformation form first, remembers each character's
+## map & position, and loads the target character's map if they are in a different scene.
 func switch_to(next_char: BaseCharacter) -> void:
 	if not is_instance_valid(next_char) or next_char == current_char or is_transitioning:
+		return
+	if node_2d.get("is_transitioning_map"):
 		return
 
 	canvas_layer.visible = false
@@ -57,8 +60,34 @@ func switch_to(next_char: BaseCharacter) -> void:
 	if is_instance_valid(current_char) and current_char.is_transformed:
 		await current_char.transform_back(current_char.get_current_form())
 
+	# Remember outgoing character's exact map & position
+	if node_2d.has_method("save_character_location"):
+		node_2d.save_character_location(current_char)
+
 	next_char.is_attacking = false
 	_deactivate_character(current_char)
+
+	# Check if target character is in a different map scene
+	var next_loc: Dictionary = node_2d.get_character_location(next_char) if node_2d.has_method("get_character_location") else {}
+	var next_map: String = str(next_loc.get("map_path", node_2d.current_map_path))
+	if next_map != node_2d.current_map_path and node_2d.has_method("transition_for_character_switch"):
+		var old_char := current_char
+		await node_2d.transition_for_character_switch(old_char, next_char)
+		current_char = next_char
+		_activate_character(current_char)
+		is_transitioning = false
+		node_2d.can_open_menu = true
+		NpcRelation.set_active_player(current_char)
+		character_changed.emit(current_char)
+		main_char.emit(current_char)
+		return
+
+	# Same map: ensure target character is visible at their saved position and glide camera smoothly
+	if next_loc.has("position"):
+		next_char.global_position = next_loc["position"]
+	next_char.visible = true
+	if next_char.collision:
+		next_char.collision.disabled = false
 
 	Camera.return_camera_to_normal_state(true)
 	target_position = next_char.global_position

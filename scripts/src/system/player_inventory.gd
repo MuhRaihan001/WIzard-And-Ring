@@ -132,6 +132,7 @@ func add_gold(amount: int) -> void:
 	if amount <= 0:
 		return
 	gold += amount
+	SFX.play("coin", -1.5, 0.05)
 	gold_changed.emit(gold, amount)
 
 
@@ -313,6 +314,7 @@ func use_item(item_id: String, player: BaseCharacter) -> String:
 		equipped_weapon_bonus += bonus
 		weapon_upgraded.emit(equipped_weapon_bonus)
 		player.play_item_animation(anim_name)
+		SFX.play("equip", 0.5, 0.03)
 		CombatFX.spawn_shockwave(player.global_position, 42.0, Color(0.35, 0.95, 0.9), 0.35, 3.0)
 		CombatFX.spawn_floating_title(player.global_position + Vector2(0, -24), "+%d ATK!" % int(bonus), Color(0.35, 0.95, 0.9))
 		return "ATK naik +%d! (Total bonus: +%d)" % [int(bonus), int(equipped_weapon_bonus)]
@@ -321,6 +323,13 @@ func use_item(item_id: String, player: BaseCharacter) -> String:
 	var st_gain := float(info.get("heal_stamina", 0.0))
 	remove_item(item_id, 1)
 	player.play_item_animation(anim_name)
+	match anim_name:
+		"eat_bread":
+			SFX.play("eat", 0.0, 0.06)
+		"use_rune":
+			SFX.play("skill_cast", 0.0, 0.04)
+		_:
+			SFX.play("potion", -0.5, 0.04)
 	if hp_gain > 0.0:
 		player.add_health(hp_gain)
 	if st_gain > 0.0:

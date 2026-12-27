@@ -154,11 +154,12 @@ func hitstop(duration: float = 0.05) -> void:
 		return
 	_hitstop_active = true
 	var prev_scale := Engine.time_scale
-	Engine.time_scale = 0.04
+	var freeze_scale := minf(0.04, prev_scale * 0.2) if prev_scale > 0.0 else 0.04
+	Engine.time_scale = freeze_scale
 	await get_tree().create_timer(duration, true, false, true).timeout
-	# Only restore if nothing else explicitly reset/changed time_scale to something other than 0.04
-	if is_equal_approx(Engine.time_scale, 0.04):
-		Engine.time_scale = prev_scale if prev_scale > 0.05 else 1.0
+	# Only restore if nothing else explicitly reset/changed time_scale during the hitstop
+	if is_equal_approx(Engine.time_scale, freeze_scale):
+		Engine.time_scale = prev_scale if prev_scale > 0.0 else 1.0
 	_hitstop_active = false
 
 
@@ -945,6 +946,9 @@ class _EnemyProjectileFX extends Node2D:
 			if child is BaseCharacter and child.visible and child.is_physics_processing():
 				var player := child as BaseCharacter
 				if global_position.distance_to(player.global_position) <= radius + 9.0:
+					if player.try_parry_incoming(null, direction, damage):
+						queue_free()
+						return
 					player.take_damage(damage)
 					CombatFX.spawn_hit_spark(global_position, proj_color, 8, 90.0)
 					queue_free()

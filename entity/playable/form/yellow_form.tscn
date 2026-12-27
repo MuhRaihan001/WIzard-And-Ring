@@ -1,4 +1,4 @@
-[gd_scene load_steps=99 format=3 uid="uid://b03fmnuonlg0"]
+[gd_scene load_steps=111 format=3 uid="uid://b03fmnuonlg0"]
 
 [ext_resource type="Texture2D" uid="uid://dacgptinnw57b" path="res://assets/characters/yellow_form/attack/north/frame_000.png" id="1_as33c"]
 [ext_resource type="Script" uid="uid://bajqrok745h6v" path="res://scripts/src/forms/yellow_form.gd" id="1_brmnc"]
@@ -98,6 +98,20 @@
 [ext_resource type="Texture2D" path="res://assets/characters/yellow_form/transform_in/frame_009.png" id="tr_in_9"]
 [ext_resource type="Texture2D" path="res://assets/characters/yellow_form/transform_in/frame_010.png" id="tr_in_10"]
 [ext_resource type="Texture2D" path="res://assets/characters/yellow_form/transform_in/frame_011.png" id="tr_in_11"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dash/frame_000.png" id="mv_dash_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dash/frame_001.png" id="mv_dash_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dash/frame_002.png" id="mv_dash_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dash/frame_003.png" id="mv_dash_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dash/frame_004.png" id="mv_dash_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dash/frame_005.png" id="mv_dash_5"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dodge/frame_000.png" id="mv_dodge_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dodge/frame_001.png" id="mv_dodge_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dodge/frame_002.png" id="mv_dodge_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dodge/frame_003.png" id="mv_dodge_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dodge/frame_004.png" id="mv_dodge_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/yellow_form/dodge/frame_005.png" id="mv_dodge_5"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_axg1y"]
 animations = [{
@@ -455,6 +469,52 @@ animations = [{
 "loop": false,
 "name": &"transform_in",
 "speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("mv_dash_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dash_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dash_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dash_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dash_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dash_5")
+}],
+"loop": false,
+"name": &"dash",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("mv_dodge_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dodge_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dodge_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dodge_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dodge_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("mv_dodge_5")
+}],
+"loop": false,
+"name": &"dodge",
+"speed": 18.0
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ko7dn"]

@@ -53,7 +53,7 @@ func _use_skill_1() -> bool:
 	if not try_consume_skill_stamina("skill_1"):
 		return false
 	start_cooldown("skill_1", 2.2)
-	play_skill_activation("SHADOW NOVA", 8.0)
+	play_skill_activation("SHADOW NOVA", 8.0, "activate", "onyx_shadow")
 	CombatFX.screen_flash(Color(0.35, 0.08, 0.65, 0.35), 0.24)
 	CombatFX.spawn_shockwave(global_position, NOVA_RADIUS, Color(0.55, 0.18, 0.95), 0.42, 4.5)
 	CombatFX.spawn_shockwave(global_position, NOVA_RADIUS * 0.65, Color(0.12, 0.04, 0.2), 0.32, 3.5)
@@ -71,7 +71,7 @@ func _use_skill_2() -> bool:
 	if not try_consume_skill_stamina("skill_2"):
 		return false
 	start_cooldown("skill_2", 2.0)
-	play_skill_activation("VOID ORBS", 6.0, "skill_2")
+	play_skill_activation("VOID ORBS", 6.0, "skill_2", "onyx_shadow")
 	var base_dir := get_facing_vector()
 	for angle_deg in [-16.0, 0.0, 16.0]:
 		var dir := base_dir.rotated(deg_to_rad(angle_deg))
@@ -97,7 +97,7 @@ func _use_skill_3() -> bool:
 	move_and_collide(dir * 78.0)
 	collision_mask = saved_mask
 
-	play_skill_activation("PHANTOM BLINK", 6.0, "skill_3")
+	play_skill_activation("PHANTOM BLINK", 6.0, "skill_3", "onyx_blink")
 	CombatFX.spawn_slash(global_position, dir, get_theme_color(), 30.0)
 	CombatFX.spawn_shockwave(global_position, 56.0, get_theme_color(), 0.34, 3.5)
 	Camera.shake_camera(7.0, 0.18)
@@ -117,7 +117,7 @@ func _use_ultimate() -> bool:
 
 
 func _cast_eclipse_singularity() -> void:
-	await play_ultimate_activation("ECLIPSE SINGULARITY")
+	await play_ultimate_activation("ECLIPSE SINGULARITY", "onyx_eclipse")
 	# Pull nearby enemies slightly toward Onyx before detonating
 	for e in get_nearby_enemies(140.0):
 		var pull := (global_position - e.global_position).normalized()

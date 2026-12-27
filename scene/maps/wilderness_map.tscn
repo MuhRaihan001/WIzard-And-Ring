@@ -1,7 +1,7 @@
-[gd_scene load_steps=14 format=4]
+[gd_scene load_steps=14 format=4 uid="uid://dsf5fxfifyppf"]
 
 [ext_resource type="Texture2D" uid="uid://c8cvuf7glilo5" path="res://assets/map/ground.png" id="1_ground"]
-[ext_resource type="Script" path="res://scripts/src/system/map_portal.gd" id="2_portal"]
+[ext_resource type="Script" uid="uid://crfpnonsiha5t" path="res://scripts/src/system/map_portal.gd" id="2_portal"]
 [ext_resource type="PackedScene" path="res://entity/enemy/slime.tscn" id="3_slime"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_visual"]
@@ -243,17 +243,17 @@ texture = ExtResource("1_ground")
 physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_struct")
 
-[sub_resource type="RectangleShape2D" id="Rect_horiz"]
-size = Vector2(1152, 32)
-
-[sub_resource type="RectangleShape2D" id="Rect_vert"]
-size = Vector2(32, 736)
-
 [sub_resource type="RectangleShape2D" id="Rect_portal"]
 size = Vector2(64, 24)
 
 [sub_resource type="RectangleShape2D" id="Rect_portal_v"]
 size = Vector2(24, 80)
+
+[sub_resource type="RectangleShape2D" id="Rect_horiz"]
+size = Vector2(1152, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_vert"]
+size = Vector2(32, 736)
 
 [node name="WildernessMap" type="Node2D"]
 y_sort_enabled = true
@@ -289,37 +289,32 @@ y_sort_enabled = true
 [node name="ForestSlime1" parent="Enemies" instance=ExtResource("3_slime")]
 position = Vector2(256, 272)
 enemy_name = "ForestSlime1"
-max_health = 50.0
-speed = 55.0
-attack_damage = 8.0
 
 [node name="ForestSlime2" parent="Enemies" instance=ExtResource("3_slime")]
 position = Vector2(336, 320)
 enemy_name = "ForestSlime2"
-max_health = 50.0
 speed = 58.0
-attack_damage = 8.0
 
 [node name="CrimsonSlime1" parent="Enemies" instance=ExtResource("3_slime")]
-position = Vector2(832, 272)
 modulate = Color(1, 0.45, 0.45, 1)
+position = Vector2(832, 272)
 enemy_name = "CrimsonSlime1"
 max_health = 70.0
 speed = 72.0
 attack_damage = 11.0
 
 [node name="CrimsonSlime2" parent="Enemies" instance=ExtResource("3_slime")]
-position = Vector2(896, 336)
 modulate = Color(1, 0.45, 0.45, 1)
+position = Vector2(896, 336)
 enemy_name = "CrimsonSlime2"
 max_health = 70.0
 speed = 72.0
 attack_damage = 11.0
 
 [node name="KingSlime" parent="Enemies" instance=ExtResource("3_slime")]
+modulate = Color(0.85, 0.45, 1, 1)
 position = Vector2(576, 512)
 scale = Vector2(1.65, 1.65)
-modulate = Color(0.85, 0.45, 1, 1)
 enemy_name = "KingSlime"
 max_health = 180.0
 speed = 48.0
@@ -329,16 +324,16 @@ attack_range = 28.0
 show_hp_bar_always = true
 
 [node name="GuardSlime1" parent="Enemies" instance=ExtResource("3_slime")]
-position = Vector2(496, 496)
 modulate = Color(0.55, 1, 0.65, 1)
+position = Vector2(496, 496)
 enemy_name = "GuardSlime1"
 max_health = 55.0
 speed = 60.0
 attack_damage = 9.0
 
 [node name="GuardSlime2" parent="Enemies" instance=ExtResource("3_slime")]
-position = Vector2(656, 496)
 modulate = Color(0.55, 1, 0.65, 1)
+position = Vector2(656, 496)
 enemy_name = "GuardSlime2"
 max_health = 55.0
 speed = 60.0
@@ -351,7 +346,6 @@ target_map_path = "res://scene/maps/main_map.tscn"
 spawn_position = Vector2(570, 840)
 map_limits = Rect2i(-13, 4, 1472, 960)
 location_title = "Magician's Village"
-portal_color = Color(0.35, 0.9, 1, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ToVillagePortal"]
 shape = SubResource("Rect_portal")
@@ -373,7 +367,6 @@ position = Vector2(576, 680)
 script = ExtResource("2_portal")
 target_map_path = "res://scene/maps/ancient_ruins.tscn"
 spawn_position = Vector2(563, 96)
-map_limits = Rect2i(-13, 4, 1152, 736)
 location_title = "Obsidian Sanctum"
 portal_color = Color(0.85, 0.25, 1, 1)
 

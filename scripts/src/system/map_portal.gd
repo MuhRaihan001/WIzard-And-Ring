@@ -22,6 +22,7 @@ func _ready() -> void:
 	monitorable = false
 	z_index = -1
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
 
 
 func _process(delta: float) -> void:
@@ -45,6 +46,16 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 
 	var root := get_tree().current_scene
-	if root and root.has_method("transition_to_map"):
-		_triggered = true
-		root.transition_to_map(target_map_path, spawn_position, map_limits, location_title)
+	if not root or not root.has_method("transition_to_map"):
+		return
+	if root.get("is_transitioning_map"):
+		return
+
+	_triggered = true
+	SFX.play("portal", -1.0, 0.03)
+	root.transition_to_map(target_map_path, spawn_position, map_limits, location_title)
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body is BaseCharacter:
+		_triggered = false

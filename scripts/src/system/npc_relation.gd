@@ -132,6 +132,8 @@ func change_score(
 		record_memory(npc_id, memory_text, pid)
 
 	if applied_delta != 0:
+		if allow_gossip:
+			SFX.play("relation_up" if applied_delta > 0 else "relation_down", -1.5, 0.03)
 		relation_changed.emit(npc_id, new_score, new_score - old_score, get_tier_label(new_score))
 		if allow_gossip and absi(applied_delta) >= 8:
 			_propagate_gossip(npc_id, applied_delta, pid)

@@ -238,7 +238,10 @@ func _process(delta: float) -> void:
 	if _typing_timer <= 0.0:
 		_typing_timer = char_delay
 		if char_index < current_text.length():
-			message.text += current_text[char_index]
+			var ch := current_text[char_index]
+			message.text += ch
+			if char_index % 3 == 0 and ch != " ":
+				SFX.play("dialog_blip", -6.0, 0.08)
 			char_index += 1
 		else:
 			is_typing = false
@@ -393,6 +396,7 @@ func _refresh_choice_highlight() -> void:
 func _select_choice(idx: int) -> void:
 	if not _waiting_for_choice or idx < 0 or idx >= _active_choices.size():
 		return
+	SFX.play("ui_click", -2.0, 0.04)
 	var choice: Dictionary = _active_choices[idx]
 	_hide_choices()
 

@@ -40,6 +40,7 @@ func is_open() -> bool:
 func open_inventory() -> void:
 	if TextBox.is_active:
 		return
+	SFX.play("ui_click", -2.0, 0.03)
 	mode = Mode.INVENTORY
 	_backdrop.visible = true
 	_panel.visible = true
@@ -48,6 +49,7 @@ func open_inventory() -> void:
 
 
 func open_shop(npc_name: String, role: String, produces_resource: String) -> void:
+	SFX.play("ui_click", -2.0, 0.03)
 	_shop_npc_name = npc_name
 	_shop_role = role
 	_shop_produces = produces_resource
@@ -67,7 +69,7 @@ func close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_ev := event as InputEventKey
-		if key_ev.keycode == KEY_I or key_ev.keycode == KEY_B:
+		if key_ev.keycode == KEY_I:
 			if mode == Mode.INVENTORY:
 				close()
 				get_viewport().set_input_as_handled()
@@ -353,6 +355,7 @@ func _buy_item(item_id: String) -> void:
 		return
 	VillageEconomy.try_consume(item_id, 1)
 	PlayerInventory.add_item(item_id, 1)
+	SFX.play("coin", -1.5, 0.05)
 	NpcRelation.change_score(_shop_npc_name, 2)
 	_status_lbl.text = "Membeli %s (-%d G, +2 Relasi)" % [PlayerInventory.get_item_name(item_id), price]
 	_refresh_view()

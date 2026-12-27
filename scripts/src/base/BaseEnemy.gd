@@ -297,10 +297,13 @@ func take_damage(
 		"CRIT " if reaction_crit else ""
 	)
 	if reaction_crit:
+		SFX.play("hit_heavy", 1.5, 0.04)
+		SFX.play("crit", 0.5, 0.04)
 		CombatFX.screen_flash(Color(1.0, 0.95, 0.6, 0.2), 0.12)
 		CombatFX.hitstop(0.055)
 		Camera.shake_camera(7.5, 0.18)
 	else:
+		SFX.play("hit", 0.5, 0.06)
 		CombatFX.hitstop(0.03)
 		Camera.shake_camera(3.8, 0.11)
 
@@ -320,6 +323,7 @@ func take_damage(
 			_state_timer = 2.5
 			_knockback_velocity = knockback_dir * 165.0 * (1.0 - clampf(knockback_resistance, 0.0, 0.8))
 			_play_anim("hurt")
+			SFX.play("stagger", 1.5, 0.04)
 			CombatFX.spawn_floating_title(global_position + Vector2(0, -24), "STAGGER!", Color(1.0, 0.92, 0.25))
 			CombatFX.spawn_shockwave(global_position, 44.0, Color(1.0, 0.9, 0.25), 0.34, 3.5)
 			CombatFX.hitstop(0.07)
@@ -393,6 +397,12 @@ func _process_chase() -> void:
 		_start_attack()
 		return
 
+	# Hold standoff distance while attack is on cooldown so enemies don't glue/push into the player
+	if dist <= attack_range * 0.9:
+		velocity = Vector2.ZERO
+		_play_anim("idle")
+		return
+
 	var dir := to_target.normalized()
 	var eff_speed := speed * (0.45 if frozen_timer > 0.0 else 1.0)
 	velocity = dir * eff_speed
@@ -416,7 +426,7 @@ func _start_attack() -> void:
 	if state == State.ATTACK and not _has_dealt_attack_hit and is_instance_valid(target):
 		if global_position.distance_to(target.global_position) <= hit_radius:
 			_has_dealt_attack_hit = true
-			target.take_damage(attack_damage)
+			target.take_damage_from(attack_damage, self)
 			Camera.shake_camera(4.0, 0.15)
 	if state == State.ATTACK:
 		state = State.CHASE if is_instance_valid(target) else State.IDLE
@@ -429,6 +439,7 @@ func _die() -> void:
 		collision.set_deferred("disabled", true)
 	queue_redraw()
 	enemy_died.emit(self)
+	SFX.play("enemy_die", 0.5, 0.06)
 
 	# Award Gold & Loot Drops to PlayerInventory!
 	var gold_drop := randi_range(75, 100) if show_hp_bar_always else randi_range(16, 28)

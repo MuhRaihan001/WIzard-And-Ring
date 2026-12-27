@@ -15,6 +15,7 @@ const DEFAULT_SKILL_STAMINA_COSTS: Dictionary = {
 	"skill_2": 20.0,
 	"skill_3": 25.0,
 	"ultimate": 40.0,
+	"skill_5": 20.0,
 }
 
 var current_char: BaseCharacter = null
@@ -30,6 +31,7 @@ var skill_cooldowns: Dictionary = {
 	"skill_2": 0.0,
 	"skill_3": 0.0,
 	"ultimate": 0.0,
+	"skill_5": 0.0,
 }
 
 var skill_max_cooldowns: Dictionary = {
@@ -37,6 +39,7 @@ var skill_max_cooldowns: Dictionary = {
 	"skill_2": 2.0,
 	"skill_3": 3.5,
 	"ultimate": 9.5,
+	"skill_5": 3.5,
 }
 
 
@@ -64,16 +67,23 @@ func _process(delta: float) -> void:
 	if _is_forced_detransforming or not is_instance_valid(current_char):
 		return
 
-	if _pending_stamina_depletion or current_char.stamina <= 0.0:
+	if _pending_stamina_depletion:
 		if not _is_playing_skill_anim:
 			_trigger_stamina_depletion()
 		return
 
 	if not is_stamina_draining():
 		current_char._update_stamina_regen(real_delta, FORM_STAMINA_REGEN_RATE)
+	if not is_health_draining():
+		current_char._update_health_regen(real_delta, HEALTH_REGEN_RATE)
 
 
 func _update_stamina_regen(_delta: float, _regen_rate: float) -> void:
+	# Handled in BaseForm._process() using real_delta on current_char.
+	pass
+
+
+func _update_health_regen(_delta: float, _regen_rate: float) -> void:
 	# Handled in BaseForm._process() using real_delta on current_char.
 	pass
 
@@ -91,6 +101,11 @@ func get_skill_stamina_cost(slot: String) -> float:
 
 ## Override in forms with continuous stamina drain (e.g., BlueForm Clock Up).
 func is_stamina_draining() -> bool:
+	return false
+
+
+## Override in forms with continuous HP drain (e.g., RedForm / MechaForm Rage Mode).
+func is_health_draining() -> bool:
 	return false
 
 
@@ -135,7 +150,7 @@ func _show_stamina_notice(text: String, color: Color) -> void:
 	CombatFX.spawn_floating_title(global_position + Vector2(0, -24), text, color)
 
 
-## Override to return display names for the 4 skill slots shown on the Skill HUD.
+## Override to return display names for the skill slots shown on the Skill HUD.
 func get_skill_names() -> Dictionary:
 	return {
 		"skill_1": "Skill 1",
@@ -143,6 +158,11 @@ func get_skill_names() -> Dictionary:
 		"skill_3": "Skill 3",
 		"ultimate": "Ultimate",
 	}
+
+
+## Override to tint individual skill slot accents on the Skill HUD.
+func get_skill_slot_color(_slot: String) -> Color:
+	return get_theme_color()
 
 
 func is_skill_ready(slot: String) -> bool:
@@ -235,8 +255,8 @@ func play_transform_activation() -> void:
 
 
 ## Plays a dedicated skill sprite animation (`"activate"`, `"skill_2"`, `"skill_3"`)
-## with squash/stretch, glow, and magic circle.
-func play_skill_activation(skill_title: String = "", hop_height: float = 8.0, anim_name: String = "activate") -> void:
+## with squash/stretch, glow, magic circle, and themed SFX.
+func play_skill_activation(skill_title: String = "", hop_height: float = 8.0, anim_name: String = "activate", sfx_name: String = "skill_cast") -> void:
 	if not animated_sprite:
 		return
 	_is_playing_skill_anim = true
@@ -251,6 +271,8 @@ func play_skill_activation(skill_title: String = "", hop_height: float = 8.0, an
 		play_attack_animation()
 
 	var theme := get_theme_color()
+	if sfx_name != "":
+		SFX.play(sfx_name, 0.5, 0.05)
 	CombatFX.spawn_magic_circle(global_position + Vector2(0, 6), 22.0, theme, 0.45)
 	if skill_title != "":
 		CombatFX.spawn_floating_title(global_position + Vector2(0, -22), skill_title, theme)
@@ -275,7 +297,7 @@ func play_skill_activation(skill_title: String = "", hop_height: float = 8.0, an
 
 ## Plays a cinematic Ultimate activation (Cut-In banner + pillar + double magic circle + zoom punch).
 ## Awaitable: resolves right at the moment of impact (~0.32s).
-func play_ultimate_activation(ult_title: String) -> void:
+func play_ultimate_activation(ult_title: String, sfx_name: String = "ultimate") -> void:
 	if not animated_sprite:
 		return
 	_is_playing_skill_anim = true
@@ -293,6 +315,9 @@ func play_ultimate_activation(ult_title: String) -> void:
 		animated_sprite.play("attack_front")
 
 	CombatFX.spawn_ultimate_cutin(name, ult_title, theme)
+	BGM.duck(-6.0, 0.9)
+	if sfx_name != "":
+		SFX.play(sfx_name, 2.0, 0.02)
 	CombatFX.spawn_magic_circle(global_position + Vector2(0, 6), 44.0, theme, 0.9)
 	CombatFX.spawn_transform_pillar(global_position, theme, 0.55)
 	CombatFX.screen_flash(Color(theme.r, theme.g, theme.b, 0.45), 0.3)
@@ -353,6 +378,7 @@ func take_damage(amount: float) -> void:
 func _trigger_form_break() -> void:
 	_is_forced_detransforming = true
 	var host := current_char
+	SFX.play("stagger", 2.0, 0.02)
 
 	CombatFX.hitstop(0.08)
 	CombatFX.screen_flash(Color(1.0, 0.25, 0.25, 0.45), 0.3)
@@ -371,17 +397,20 @@ func _trigger_form_break() -> void:
 func _trigger_stamina_depletion() -> void:
 	if _is_forced_detransforming or not is_instance_valid(current_char):
 		return
-	_is_forced_detransforming = true
 	_pending_stamina_depletion = false
-	var host := current_char
 
-	CombatFX.screen_flash(Color(1.0, 0.75, 0.25, 0.3), 0.25)
-	CombatFX.spawn_shockwave(global_position, 48.0, Color(1.0, 0.8, 0.3), 0.34, 3.0)
-	CombatFX.spawn_hit_spark(global_position, Color(1.0, 0.85, 0.4), 12, 105.0)
+	# Stop stamina-draining states (e.g. BlueForm Clock Up) without reverting to human form!
+	on_stamina_depleted()
+
+	CombatFX.screen_flash(Color(1.0, 0.75, 0.25, 0.25), 0.22)
+	CombatFX.spawn_shockwave(global_position, 44.0, Color(1.0, 0.8, 0.3), 0.3, 2.5)
+	CombatFX.spawn_hit_spark(global_position, Color(1.0, 0.85, 0.4), 10, 95.0)
 	CombatFX.spawn_floating_title(global_position + Vector2(0, -24), "STAMINA HABIS!", Color(1.0, 0.72, 0.25))
 
-	await host.transform_back(self)
-	_is_forced_detransforming = false
+
+## Override in subclasses to cleanly stop active stamina-draining abilities when stamina hits 0.
+func on_stamina_depleted() -> void:
+	pass
 
 
 func add_health(amount: float) -> void:
@@ -413,6 +442,8 @@ func handle_special_input() -> bool:
 		return true
 	if Input.is_action_just_pressed("ultimate") and _use_ultimate():
 		return true
+	if Input.is_action_just_pressed("skill_5") and _use_skill_5():
+		return true
 	return false
 
 
@@ -430,6 +461,10 @@ func _use_skill_3() -> bool:
 
 
 func _use_ultimate() -> bool:
+	return false
+
+
+func _use_skill_5() -> bool:
 	return false
 
 

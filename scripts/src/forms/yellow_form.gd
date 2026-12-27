@@ -71,7 +71,7 @@ func _use_skill_2() -> bool:
 	if not try_consume_skill_stamina("skill_2"):
 		return false
 	start_cooldown("skill_2", 2.2)
-	play_skill_activation("THUNDER BOLT", 7.0, "skill_2")
+	play_skill_activation("THUNDER BOLT", 7.0, "skill_2", "topaz_thunder")
 	var enemies := get_nearby_enemies(150.0)
 	var prev_pos := global_position
 	var hit_count := 0
@@ -99,7 +99,7 @@ func _use_skill_3() -> bool:
 	if not try_consume_skill_stamina("skill_3"):
 		return false
 	start_cooldown("skill_3", 3.5)
-	play_skill_activation("VOLT SURGE", 9.0, "skill_3")
+	play_skill_activation("VOLT SURGE", 9.0, "skill_3", "topaz_thunder")
 	for i in range(8):
 		var ang := float(i) * (TAU / 8.0)
 		var end_pos := global_position + Vector2(cos(ang), sin(ang)) * 78.0
@@ -123,7 +123,7 @@ func _use_ultimate() -> bool:
 
 
 func _cast_thunder_god_storm() -> void:
-	await play_ultimate_activation("THUNDER GOD STORM")
+	await play_ultimate_activation("THUNDER GOD STORM", "topaz_storm")
 	var enemies := get_nearby_enemies(170.0)
 	for i in range(6):
 		var strike_pos: Vector2
@@ -192,6 +192,7 @@ func _start_dash() -> void:
 		animated_sprite.play("activate")
 		animated_sprite.flip_h = dash_direction.x < 0.0
 
+	SFX.play("topaz_dash", 0.5, 0.05)
 	CombatFX.spawn_shockwave(global_position, 28.0, get_theme_color(), 0.2, 2.5)
 	CombatFX.spawn_hit_spark(global_position, get_theme_color(), 8, 95.0)
 	Camera.shake_camera(4.5, 0.12)
@@ -218,8 +219,6 @@ func _spawn_after_image() -> void:
 		animated_sprite.animation,
 		animated_sprite.get_frame()
 	)
-	after_image.global_transform = animated_sprite.global_transform
-	after_image.global_position -= dash_direction * 8.0
 	after_image.flip_h = animated_sprite.flip_h
 	after_image.offset = animated_sprite.offset
 	after_image.centered = animated_sprite.centered
@@ -228,7 +227,10 @@ func _spawn_after_image() -> void:
 	after_image.z_index = -1
 
 	get_parent().add_child(after_image)
+	after_image.global_transform = animated_sprite.global_transform
+	after_image.global_position -= dash_direction.normalized() * 8.0
 
 	var tween := after_image.create_tween()
+	tween.set_ignore_time_scale(true)
 	tween.tween_property(after_image, "modulate:a", 0.0, AFTER_IMAGE_LIFETIME)
 	tween.tween_callback(after_image.queue_free)

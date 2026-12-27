@@ -15,8 +15,11 @@ var is_dialog_opened: bool = false
 var is_transitioning_map: bool = false
 var is_game_over: bool = false
 var current_map_path: String = "res://scene/maps/main_map.tscn"
+var current_map_limits: Rect2i = DEFAULT_MAP_LIMITS
+var current_location_title: String = "Magician's Village"
 var _last_spawn_position: Vector2 = Vector2(554, 323)
 var _last_map_limits: Rect2i = DEFAULT_MAP_LIMITS
+var character_locations: Dictionary = {}
 
 var _fade_layer: CanvasLayer
 var _fade_rect: ColorRect
@@ -34,9 +37,73 @@ func _ready() -> void:
 	_setup_game_over_ui()
 	if han_char:
 		han_char.died.connect(_on_player_died)
+		save_character_location(han_char, current_map_path, han_char.global_position, DEFAULT_MAP_LIMITS, "Magician's Village")
 	if rein_char:
 		rein_char.died.connect(_on_player_died)
+		save_character_location(rein_char, current_map_path, rein_char.global_position, DEFAULT_MAP_LIMITS, "Magician's Village")
 	Camera.set_limits_from_rect(DEFAULT_MAP_LIMITS)
+
+
+func _get_char_key(ch: BaseCharacter) -> String:
+	if ch == rein_char or (is_instance_valid(ch) and ch.name == "Rein"):
+		return "Rein"
+	return "Han"
+
+
+func save_character_location(
+	ch: BaseCharacter,
+	map_path: String = "",
+	pos: Vector2 = Vector2.INF,
+	limits: Rect2i = Rect2i(),
+	title: String = ""
+) -> void:
+	if not is_instance_valid(ch):
+		return
+	var base: BaseCharacter = ch.current_char if (ch is BaseForm and is_instance_valid(ch.current_char)) else ch
+	var key := _get_char_key(base)
+	var prev: Dictionary = character_locations.get(key, {})
+	var resolved_map := map_path if map_path != "" else current_map_path
+	var resolved_pos := pos if pos != Vector2.INF else base.global_position
+	var resolved_limits := limits if limits.size != Vector2i.ZERO else current_map_limits
+	var resolved_title := title if title != "" else (current_location_title if resolved_map == current_map_path else str(prev.get("location_title", "")))
+	character_locations[key] = {
+		"map_path": resolved_map,
+		"position": resolved_pos,
+		"map_limits": resolved_limits,
+		"location_title": resolved_title,
+	}
+
+
+func get_character_location(ch: BaseCharacter) -> Dictionary:
+	if not is_instance_valid(ch):
+		return {
+			"map_path": current_map_path,
+			"position": Vector2(554, 323),
+			"map_limits": DEFAULT_MAP_LIMITS,
+			"location_title": "Magician's Village",
+		}
+	var base: BaseCharacter = ch.current_char if (ch is BaseForm and is_instance_valid(ch.current_char)) else ch
+	var key := _get_char_key(base)
+	if not character_locations.has(key):
+		save_character_location(base, current_map_path, base.global_position, current_map_limits, current_location_title)
+	return character_locations[key]
+
+
+func refresh_inactive_character_visibility(active_base: BaseCharacter) -> void:
+	var other: BaseCharacter = rein_char if active_base == han_char else han_char
+	if not is_instance_valid(other):
+		return
+	var loc := get_character_location(other)
+	var same_map: bool = str(loc.get("map_path", "")) == current_map_path
+	if same_map:
+		other.global_position = loc["position"]
+		other.visible = true
+		if other.collision:
+			other.collision.disabled = false
+	else:
+		other.visible = false
+		if other.collision:
+			other.collision.disabled = true
 
 
 func _setup_transition_overlay() -> void:
@@ -183,10 +250,19 @@ func transition_to_map(
 		active_char.velocity = Vector2.ZERO
 		active_char.play_idle_animation()
 
-	# Fade to black
+	# Fade to black (ignore time_scale so Clock Up never freezes transitions)
 	var fade_out := create_tween()
+	fade_out.set_ignore_time_scale(true)
 	fade_out.tween_property(_fade_rect, "color:a", 1.0, 0.35)
 	await fade_out.finished
+
+	# Reposition active character BEFORE instantiating the new map so newly added portals
+	# at the old position (e.g. Ancient Ruins Y=24 overlapping Wilderness ToVillagePortal Y=36)
+	# never accidentally fire body_entered during transition!
+	if is_instance_valid(active_char):
+		active_char.global_position = spawn_position
+		if active_char is BaseForm and is_instance_valid(active_char.current_char):
+			active_char.current_char.global_position = spawn_position
 
 	# Swap Map node
 	var old_map := get_node_or_null("Map")
@@ -202,12 +278,14 @@ func transition_to_map(
 		add_child(new_map)
 		move_child(new_map, 0)
 		current_map_path = map_path
+		current_map_limits = map_limits
+		if location_title != "":
+			current_location_title = location_title
 
-	# Reposition active character (and sync base character if transformed)
-	if is_instance_valid(active_char):
-		active_char.global_position = spawn_position
-		if active_char is BaseForm and is_instance_valid(active_char.current_char):
-			active_char.current_char.global_position = spawn_position
+	var active_base: BaseCharacter = active_char.current_char if (active_char is BaseForm and is_instance_valid(active_char.current_char)) else active_char
+	if is_instance_valid(active_base):
+		save_character_location(active_base, current_map_path, spawn_position, map_limits, current_location_title)
+		refresh_inactive_character_visibility(active_base)
 
 	# Show village companion NPC only inside the village
 	if is_instance_valid(village_npc):
@@ -221,6 +299,7 @@ func transition_to_map(
 
 	# Fade back in
 	var fade_in := create_tween()
+	fade_in.set_ignore_time_scale(true)
 	fade_in.tween_property(_fade_rect, "color:a", 0.0, 0.35)
 	await fade_in.finished
 
@@ -231,6 +310,83 @@ func transition_to_map(
 
 	if location_title != "":
 		_show_location_banner(location_title)
+
+
+## Switches map scene when switching between Han and Reinhard who are in different maps.
+func transition_for_character_switch(from_char: BaseCharacter, to_char: BaseCharacter) -> void:
+	if is_transitioning_map or not is_instance_valid(to_char):
+		return
+	var to_loc := get_character_location(to_char)
+	var target_map: String = str(to_loc.get("map_path", current_map_path))
+	var target_pos: Vector2 = to_loc.get("position", to_char.global_position)
+	var target_limits: Rect2i = to_loc.get("map_limits", DEFAULT_MAP_LIMITS)
+	var target_title: String = str(to_loc.get("location_title", ""))
+	if not ResourceLoader.exists(target_map):
+		return
+
+	is_transitioning_map = true
+	can_open_menu = false
+	canvas_layer.visible = false
+	_last_spawn_position = target_pos
+	_last_map_limits = target_limits
+
+	var fade_out := create_tween()
+	fade_out.set_ignore_time_scale(true)
+	fade_out.tween_property(_fade_rect, "color:a", 1.0, 0.3)
+	await fade_out.finished
+
+	if is_instance_valid(from_char):
+		from_char.visible = false
+		if from_char.collision:
+			from_char.collision.disabled = true
+
+	to_char.global_position = target_pos
+	to_char.visible = true
+	if to_char.collision:
+		to_char.collision.disabled = false
+
+	var old_map := get_node_or_null("Map")
+	if old_map:
+		old_map.name = "OldMap"
+		old_map.queue_free()
+
+	var packed_map := load(target_map) as PackedScene
+	if packed_map:
+		var new_map := packed_map.instantiate()
+		new_map.name = "Map"
+		new_map.position = MAP_OFFSET
+		add_child(new_map)
+		move_child(new_map, 0)
+		current_map_path = target_map
+		current_map_limits = target_limits
+		if target_title != "":
+			current_location_title = target_title
+
+	if is_instance_valid(village_npc):
+		var in_village := target_map.ends_with("main_map.tscn")
+		village_npc.visible = in_village
+		village_npc.set_physics_process(in_village)
+		if village_npc.has_node("CollisionShape2D"):
+			village_npc.get_node("CollisionShape2D").disabled = not in_village
+
+	var cam := Camera.get_camera()
+	if cam:
+		cam.reparent(to_char, false)
+		cam.position = Camera.default_position
+		cam.make_current()
+	Camera.set_limits_from_rect(target_limits)
+
+	var fade_in := create_tween()
+	fade_in.set_ignore_time_scale(true)
+	fade_in.tween_property(_fade_rect, "color:a", 0.0, 0.3)
+	await fade_in.finished
+
+	can_open_menu = true
+	is_transitioning_map = false
+
+	if target_title != "":
+		var who := "Reinhard" if _get_char_key(to_char) == "Rein" else "Han"
+		_show_location_banner("%s · %s" % [who, target_title])
 
 
 func _show_location_banner(title: String) -> void:

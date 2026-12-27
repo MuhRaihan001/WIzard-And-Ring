@@ -205,7 +205,7 @@ func _build_ui() -> void:
 	eco_row.add_child(_gold_hud_label)
 
 	var bag_hint := Label.new()
-	bag_hint.text = "[Q] Dodge [I] Tas"
+	bag_hint.text = "[E] Dash [Q] Dodge [R] Parry [I] Tas"
 	bag_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	bag_hint.add_theme_font_size_override("font_size", 5)
 	bag_hint.add_theme_color_override("font_color", Color(0.75, 0.85, 0.98))
@@ -252,6 +252,7 @@ func _build_skill_bar() -> void:
 		["skill_2", "X"],
 		["skill_3", "C"],
 		["ultimate", "V"],
+		["skill_5", "B"],
 	]
 	for d in defs:
 		var slot_key: String = d[0]
@@ -331,12 +332,17 @@ func set_character(character: BaseCharacter) -> void:
 
 	if character is BaseForm:
 		_skill_bar_holder.visible = true
-		var names: Dictionary = character.get_skill_names()
-		var col: Color = character.get_theme_color()
+		var form := character as BaseForm
+		var names: Dictionary = form.get_skill_names()
 		for slot_key in _skill_slots:
 			var info: Dictionary = _skill_slots[slot_key]
-			info["name_lbl"].text = str(names.get(slot_key, slot_key))
-			info["accent"].color = col
+			var box: Panel = info["box"]
+			if names.has(slot_key):
+				box.visible = true
+				info["name_lbl"].text = str(names.get(slot_key, slot_key))
+				info["accent"].color = form.get_skill_slot_color(slot_key)
+			else:
+				box.visible = false
 	else:
 		_skill_bar_holder.visible = false
 

@@ -100,6 +100,7 @@ func try_start_raid() -> bool:
 		map_root.add_child(enemy)
 		_active_raiders.append(enemy)
 
+	SFX.play("raid_alarm", 1.0, 0.0)
 	CombatFX.screen_flash(Color(0.95, 0.18, 0.15, 0.35), 0.35)
 	Camera.shake_camera(10.0, 0.3)
 	CombatFX.spawn_floating_title(
@@ -119,6 +120,7 @@ func _finish_raid_victory() -> void:
 	if is_instance_valid(player):
 		NpcRelation.set_active_player(player)
 		PlayerInventory.add_gold(50)
+		SFX.play("relation_up", 1.0, 0.0)
 		CombatFX.screen_flash(Color(1.0, 0.92, 0.45, 0.3), 0.3)
 		CombatFX.spawn_floating_title(
 			player.global_position + Vector2(0, -32),
