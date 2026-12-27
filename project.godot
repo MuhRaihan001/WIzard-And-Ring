@@ -27,6 +27,7 @@ NpcRelation="*res://scripts/src/system/npc_relation.gd"
 PlayerInventory="*res://scripts/src/system/player_inventory.gd"
 ShopUI="*res://scripts/src/system/shop_inventory_ui.gd"
 VillageRaid="*res://scripts/src/system/village_raid.gd"
+StoryManager="*res://scripts/src/system/story_manager.gd"
 
 [display]
 

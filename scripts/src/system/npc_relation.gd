@@ -600,6 +600,7 @@ func save_game(show_toast: bool = false) -> void:
 		"items": PlayerInventory.items,
 		"equipped_weapon_bonus": PlayerInventory.equipped_weapon_bonus,
 		"village_stock": VillageEconomy.stock,
+		"story_progress": StoryManager.export_save_data() if is_instance_valid(StoryManager) else {},
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -648,6 +649,8 @@ func load_game() -> void:
 	if parsed.get("village_stock") is Dictionary:
 		for k in parsed["village_stock"]:
 			VillageEconomy.stock[k] = int(parsed["village_stock"][k])
+	if parsed.get("story_progress") is Dictionary and is_instance_valid(StoryManager):
+		StoryManager.import_save_data(parsed["story_progress"])
 
 	day_changed.emit(current_day)
 	quest_updated.emit(active_request)

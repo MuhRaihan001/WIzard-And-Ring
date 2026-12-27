@@ -6,7 +6,9 @@ class_name VillageNpc
 ## - Visiting the village dining table/stools after work to sit and eat
 ## - Live progress bar, role-specific `"work"` sprite animation, and economy dialog
 
-enum ActivityState { TO_WORK, WORKING, DELIVERING, TO_DINING, DINING, RESTING, APPROACHING_PLAYER, DEFENDING, CHATTING_NPC }
+enum ActivityState { TO_WORK, WORKING, DELIVERING, TO_DINING, DINING, RESTING, APPROACHING_PLAYER, DEFENDING, CHATTING_NPC, STORY_DIRECTED }
+
+signal story_move_finished(npc: VillageNpc)
 
 @export var npc_name: String = "Villager"
 @export var dialog_lines: PackedStringArray = PackedStringArray(["Halo, petualang!"])
@@ -69,6 +71,17 @@ var _chat_resume_state: ActivityState = ActivityState.TO_WORK
 var _defend_attack_cd: float = 0.0
 var _is_playing_attack_anim: bool = false
 
+# StoryMode / StoryManager directing & persistent state overrides
+var story_state: String = "normal"
+var story_trigger_id: String = ""
+var story_dialog_override: PackedStringArray = PackedStringArray()
+var _story_target_pos: Vector2 = Vector2.INF
+var _story_arrive_dist: float = 6.0
+var _story_follow_player: bool = false
+var _story_follow_dist: float = 26.0
+var _story_locked_ai: bool = false
+var _story_saved_speed: float = 42.0
+
 static var _cached_pathfinder: VillagePathfinder = null
 static var _cached_map_id: int = -1
 static var _next_global_approach_time: float = 12.0
@@ -96,9 +109,101 @@ func _on_npc_ready() -> void:
 		_work_prop_container.z_index = -1
 		get_parent().call_deferred("add_child", _work_prop_container)
 
+	call_deferred("_apply_initial_story_state")
+
+
+func _apply_initial_story_state() -> void:
+	if is_instance_valid(StoryManager):
+		StoryManager.apply_npc_state_to_node(self)
+
+
+## Mengarahkan NPC berjalan ke koordinat tertentu lewat A* pathfinding untuk StoryMode.
+func story_walk_to(target_pos: Vector2, speed_override: float = -1.0, arrive_dist: float = 6.0) -> void:
+	if _story_saved_speed <= 0.0:
+		_story_saved_speed = speed
+	if speed_override > 0.0:
+		speed = speed_override
+	_story_follow_player = false
+	_story_target_pos = target_pos
+	_story_arrive_dist = maxf(4.0, arrive_dist)
+	_nav_goal = Vector2.INF
+	act_state = ActivityState.STORY_DIRECTED
+
+
+## Membuat NPC mengikuti (escort) player aktif selama story berlangsung.
+func story_follow_player(enable: bool, follow_dist: float = 26.0, speed_override: float = -1.0) -> void:
+	if enable:
+		if _story_saved_speed <= 0.0:
+			_story_saved_speed = speed
+		if speed_override > 0.0:
+			speed = speed_override
+		_story_follow_player = true
+		_story_follow_dist = maxf(16.0, follow_dist)
+		_story_target_pos = Vector2.INF
+		act_state = ActivityState.STORY_DIRECTED
+	else:
+		_story_follow_player = false
+		if not _story_locked_ai:
+			story_release_control()
+
+
+## Menahan NPC tetap di tempat (mode cutscene / pos jaga story) tanpa balik ke rutinitas desa.
+func story_lock_in_place(facing: String = "") -> void:
+	_story_locked_ai = true
+	_story_follow_player = false
+	_story_target_pos = Vector2.INF
+	velocity = Vector2.ZERO
+	act_state = ActivityState.STORY_DIRECTED
+	if facing != "":
+		_update_facing(facing)
+
+
+## Mengubah arah hadap NPC dari StoryMode (`"up"`, `"down"`, `"left"`, `"right"`).
+func story_set_facing(dir: String) -> void:
+	if dir != "":
+		default_facing = dir
+		_update_facing(dir)
+
+
+## Melepas kendali cutscene & mengembalikan NPC ke rutinitas normal (atau tetap terkunci jika `lock_ai`).
+func story_release_control() -> void:
+	speed = _story_saved_speed if _story_saved_speed > 0.0 else 42.0
+	_story_follow_player = false
+	_story_target_pos = Vector2.INF
+	_story_locked_ai = false
+	velocity = Vector2.ZERO
+	act_state = ActivityState.RESTING
+	_state_timer = 0.4
+
 
 func _physics_process(delta: float) -> void:
-	if not is_alive() or activity_role == "":
+	if not is_alive():
+		return
+
+	if act_state == ActivityState.STORY_DIRECTED:
+		if _story_follow_player:
+			var p: BaseCharacter = _find_active_player_for_story()
+			if is_instance_valid(p):
+				if global_position.distance_to(p.global_position) > _story_follow_dist:
+					_walk_toward_point(p.global_position, _story_follow_dist)
+				else:
+					velocity = Vector2.ZERO
+					face_target(p)
+			else:
+				velocity = Vector2.ZERO
+		elif _story_target_pos != Vector2.INF:
+			if _walk_toward_point(_story_target_pos, _story_arrive_dist):
+				velocity = Vector2.ZERO
+				_story_target_pos = Vector2.INF
+				speed = _story_saved_speed if _story_saved_speed > 0.0 else 42.0
+				story_move_finished.emit(self)
+		else:
+			velocity = Vector2.ZERO
+			if is_instance_valid(player_nearby) and (is_dialog_active or TextBox.is_active):
+				face_target(player_nearby)
+		return
+
+	if activity_role == "":
 		return
 
 	if is_dialog_active or TextBox.is_active or ShopUI.is_open():
@@ -326,7 +431,9 @@ func start_npc_chat(partner: VillageNpc, duration: float = 4.6) -> void:
 
 
 func _try_npc_banter(delta: float) -> void:
-	if act_state in [ActivityState.DINING, ActivityState.APPROACHING_PLAYER, ActivityState.DEFENDING, ActivityState.CHATTING_NPC]:
+	if act_state in [ActivityState.DINING, ActivityState.APPROACHING_PLAYER, ActivityState.DEFENDING, ActivityState.CHATTING_NPC, ActivityState.STORY_DIRECTED]:
+		return
+	if is_instance_valid(StoryManager) and StoryManager.is_playing():
 		return
 	_banter_check_timer -= delta
 	if _banter_check_timer > 0.0:
@@ -707,7 +814,27 @@ func _can_interact() -> bool:
 	return true
 
 
+func _find_active_player_for_story() -> BaseCharacter:
+	var root := get_tree().current_scene
+	if not root:
+		return null
+	for child in root.get_children():
+		if child is BaseCharacter and child.visible and child.is_physics_processing():
+			return child
+	for child in root.get_children():
+		if child is BaseCharacter and child.visible:
+			return child
+	return null
+
+
 func _interact_with_player() -> void:
+	if is_instance_valid(StoryManager):
+		StoryManager.notify_npc_interacted(npc_name, self)
+		if story_trigger_id != "" and not StoryManager.is_completed(story_trigger_id) and not StoryManager.is_playing():
+			is_dialog_active = false
+			if StoryManager.play(story_trigger_id):
+				return
+
 	super._interact_with_player()
 	if is_instance_valid(player_nearby):
 		NpcRelation.set_active_player(player_nearby)
@@ -754,8 +881,9 @@ func _interact_with_player() -> void:
 				player_nearby.add_stamina(BaseCharacter.MAX_STAMINA)
 			CombatFX.spawn_shockwave(player_nearby.global_position, 34.0, Color(0.35, 1.0, 0.55), 0.35, 2.5)
 
-	# Tier-aware greeting (personalized for Han vs Reinhard!)
-	var base_line := _personalize_line_for_active_player(dialog_lines[0] if dialog_lines.size() > 0 else "Halo, petualang!")
+	# Tier-aware greeting (personalized for Han vs Reinhard! Respects Story dialog override!)
+	var active_lines := story_dialog_override if story_dialog_override.size() > 0 else dialog_lines
+	var base_line := _personalize_line_for_active_player(active_lines[0] if active_lines.size() > 0 else "Halo, petualang!")
 	var greeting := NpcRelation.get_tier_greeting(npc_name, base_line)
 	entries.append({
 		"name": npc_name,
@@ -766,10 +894,10 @@ func _interact_with_player() -> void:
 
 	# Only share extra lore & work progress if not Hostile
 	if tier != NpcRelation.Tier.HOSTILE:
-		for i in range(1, dialog_lines.size()):
+		for i in range(1, active_lines.size()):
 			entries.append({
 				"name": npc_name,
-				"text": _personalize_line_for_active_player(dialog_lines[i]),
+				"text": _personalize_line_for_active_player(active_lines[i]),
 				"relation_badge": badge,
 				"relation_color": badge_col,
 			})
@@ -932,6 +1060,16 @@ func _on_relation_choice_picked(delta_val: int, mem_text: String) -> void:
 
 
 func _draw() -> void:
+	# 0. Golden Story Quest "!" marker above NPC when they have an active uncompleted Story trigger!
+	if story_trigger_id != "" and is_instance_valid(StoryManager) and not StoryManager.is_completed(story_trigger_id) and not TextBox.is_active:
+		var bob := sin(_bob_time * 1.8) * 1.6
+		var pos := Vector2(-6.0, -35.0 + bob)
+		var gold := Color(1.0, 0.86, 0.24)
+		draw_rect(Rect2(pos, Vector2(12.0, 12.0)), Color(0.1, 0.07, 0.02, 0.94))
+		draw_rect(Rect2(pos, Vector2(12.0, 12.0)), gold, false, 1.0)
+		draw_rect(Rect2(pos + Vector2(5.0, 2.0), Vector2(2.0, 5.0)), gold)
+		draw_rect(Rect2(pos + Vector2(5.0, 8.5), Vector2(2.0, 2.0)), gold)
+
 	# 1. Carried item bundle visible above NPC while physically delivering!
 	if act_state == ActivityState.DELIVERING and _carrying_qty > 0:
 		var bob := sin(_bob_time * 1.5) * 1.2

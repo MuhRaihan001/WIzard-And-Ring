@@ -1,0 +1,175 @@
+{
+  "target": "creature",
+  "mode": "idle",
+  "prompt": "",
+  "role": "",
+  "input": "C:\\Users\\Raihan\\.gemini\\antigravity\\brain\\1c8ebfec-e4b0-4c49-87ac-39163adabdd1\\enemy_frost_wolf_idle_raw_1798375610512.jpg",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 2,
+  "cols": 2,
+  "cell_size": 64,
+  "fit_scale": 0.85,
+  "trim_border": 4,
+  "edge_clean_depth": 3,
+  "align": "bottom",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 0,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "idle-1",
+    "idle-2",
+    "idle-3",
+    "idle-4"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 79947,
+      "selected_component_bbox": [
+        90,
+        90,
+        475,
+        455
+      ],
+      "crop_bbox": [
+        90,
+        90,
+        475,
+        455
+      ],
+      "edge_touch": false,
+      "output_size": [
+        53,
+        51
+      ],
+      "paste_position": [
+        5,
+        9
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 82168,
+      "selected_component_bbox": [
+        90,
+        74,
+        475,
+        455
+      ],
+      "crop_bbox": [
+        90,
+        74,
+        475,
+        455
+      ],
+      "edge_touch": false,
+      "output_size": [
+        53,
+        53
+      ],
+      "paste_position": [
+        5,
+        7
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 76986,
+      "selected_component_bbox": [
+        86,
+        131,
+        475,
+        455
+      ],
+      "crop_bbox": [
+        86,
+        131,
+        475,
+        455
+      ],
+      "edge_touch": false,
+      "output_size": [
+        54,
+        45
+      ],
+      "paste_position": [
+        5,
+        15
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 79928,
+      "selected_component_bbox": [
+        90,
+        90,
+        475,
+        455
+      ],
+      "crop_bbox": [
+        90,
+        90,
+        475,
+        455
+      ],
+      "edge_touch": false,
+      "output_size": [
+        53,
+        51
+      ],
+      "paste_position": [
+        5,
+        9
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

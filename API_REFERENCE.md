@@ -427,3 +427,105 @@ func _start_attack() -> void:
 health_hud.set_character(active_character)
 health_hud.refresh()
 ```
+
+---
+
+## 13. Story Mode API: `StoryMode` & `StoryManager` (`StoryMode.gd`, `story_manager.gd`)
+
+Sistem cerita modular **1 Story = 1 Script** berbasis coroutine (`await`). Semua script `.gd` di dalam `res://scripts/src/stories/` (kecuali yang diawali `_`) otomatis terdaftar saat game mulai, dan progres (`completed` + `flags`) otomatis ikut tersimpan di `user://save_data.json`.
+
+### Template Membuat Story Baru (`res://scripts/src/stories/story_ch2_ruins.gd`)
+```gdscript
+extends StoryMode
+
+func _init() -> void:
+    story_id = "story_ch2_ruins"
+    story_title = "Chapter 2: Reruntuhan Kuno"
+    story_subtitle = "Misteri Cincin Pertama"
+    required_stories = ["story_ch1_awakening"]
+    required_flags = ["ch1_village_saved"]
+    repeatable = false
+
+func _play() -> void:
+    await show_chapter_banner()
+    await dialog([
+        {"name": "Han", "text": "Jadi ini gerbang Reruntuhan Kuno..."},
+        {"name": "Rein", "text": "Hati-hati, ada aura kuat di depan!"},
+    ], true)
+
+    var pilihan := await choose("Rein", "Kita maju lewat mana?", [
+        "Gerbang Utama (Langsung bertarung)",
+        "Jalur Samping (Hati-hati)",
+    ])
+    set_flag("ch2_route", pilihan)
+
+    await go_to_map("res://scene/maps/ancient_ruins.tscn", Vector2(200, 220), Rect2i(), "Ancient Ruins")
+    var boss := spawn_enemy("res://entity/enemy/boss_venuz.tscn", Vector2(320, 220))
+    await wait_enemies_defeated([boss], "Kalahkan Void Archmage Venuz")
+
+    give_gold(150)
+    give_item("potion", 3)
+    change_relation("Elder Marcus", 15, "Menaklukkan Reruntuhan Kuno")
+    chain_story("story_ch3_finale")
+```
+
+### Memicu & Mengecek Story lewat `StoryManager`
+```gdscript
+# Jalankan berdasarkan story_id (otomatis dicari di res://scripts/src/stories/)
+StoryManager.play("story_ch1_awakening")
+
+# Atau langsung pakai path script
+StoryManager.play("res://scripts/src/stories/story_ch1_awakening.gd")
+
+# Paksa putar ulang meski sudah selesai (abaikan can_start)
+StoryManager.play("story_ch1_awakening", true)
+
+# Cek status & story flags
+if StoryManager.is_completed("story_ch1_awakening"):
+    print("Chapter 1 selesai!")
+if StoryManager.has_flag("ch1_village_saved"):
+    print("Desa sudah diselamatkan!")
+StoryManager.set_flag("met_venuz", true)
+```
+
+### Daftar Helper Built-In di `StoryMode`
+| Kategori | Method |
+| :--- | :--- |
+| **Dialog & UI** | `await say(speaker, text, image, skip)`, `await dialog(lines, skip)`, `await choose(speaker, prompt, options) -> int`, `await show_chapter_banner(title, subtitle, dur)`, `set_objective(text)`, `clear_objective()` |
+| **Transisi & VFX** | `await wait(sec)`, `await fade_out(dur, color)`, `await fade_in(dur)`, `flash(color, dur)`, `tint(color, dur)`, `clear_tint(dur)` |
+| **Kamera & Audio** | `await shake(intensity, dur)`, `await zoom(vec, dur)`, `await reset_camera(dur)`, `sfx(name, db, jitter, pitch)`, `duck_bgm(db, dur)` |
+| **World & Combat** | `lock_player()`, `unlock_player()`, `await go_to_map(path, pos, limits, title)`, `switch_character("Han" / "Rein")`, `await move_node_to(node, pos, dur)`, `spawn_enemy(path, pos, name)`, `await wait_enemies_defeated(enemies, prefix)`, `await wait_player_reach(pos, radius, objective)` |
+| **Kontrol NPC (Live)** | `find_npc(name)`, `await npc_walk_to(name, pos, spd, dist)`, `await npc_walk_to_player(name, dist)`, `await npc_walk_to_npc(a, b, dist)`, `npc_teleport(name, pos, facing)`, `npc_face(name, dir_or_target)`, `npc_follow_player(name, enable, dist)`, `npc_say_overhead(name, text, dur, col)`, `npc_set_visible(name, vis)`, `npc_release(name)`, `await wait_talk_to_npc(name, objective)` |
+| **State NPC & Outcome** | `set_npc_state(name, state, cfg)`, `get_npc_state(name)`, `relocate_npc(name, pos, map, facing, lock_ai)`, `set_npc_dialog(name, lines)`, `set_npc_story_trigger(name, story_id)`, `hide_npc_permanently(name, state)`, `restore_npc(name)`, `set_world_state(k, v)`, `get_world_state(k, def)`, `apply_outcome(dict)` |
+| **Progres & Reward** | `give_gold(n)`, `give_item(id, qty)`, `change_relation(npc, delta, memory)`, `set_flag(k, v)`, `get_flag(k, def)`, `has_flag(k)`, `is_story_completed(id)`, `chain_story(next_id)` |
+
+### Contoh Mengatur NPC & Hasil Akhir Story -> State (`apply_outcome`)
+```gdscript
+# Gerakkan NPC pakai A* pathfinding saat cutscene / escort
+await npc_walk_to("Elder Marcus", Vector2(420, 300), 60.0)
+npc_follow_player("Lyra", true, 28.0) # Lyra ikut mengawal player
+await wait_talk_to_npc("Bram", "Bicara dengan Bram di ladang")
+
+# Simpan hasil akhir story ke state dunia & NPC (otomatis tersimpan di save_data.json!)
+apply_outcome({
+    "flags": {"ch1_village_saved": true},
+    "world_state": {"village_status": "alert", "ruins_unlocked": true},
+    "npc_states": {
+        "Elder Marcus": {
+            "state": "waiting_at_ruins",
+            "map_path": "res://scene/maps/ancient_ruins.tscn", # Pindah map permanen
+            "home_pos": Vector2(180, 240),
+            "facing": "down",
+            "lock_ai": true,
+            "dialog_override": ["Kita sudah sampai di Reruntuhan, Han."],
+            "trigger_story": "story_ch2_ruins", # Muncul tanda "!" emas di atas kepala NPC
+        },
+        "Bram": {"state": "hiding", "visible": false}, # Sembunyikan permanen
+    },
+    "relations": {"Elder Marcus": {"delta": 15, "memory": "Melindungi desa"}},
+    "gold": 100,
+    "items": {"potion": 2},
+})
+```
+
+**Signals `StoryManager`:** `story_started(story_id)`, `story_completed(story_id)`, `story_aborted(story_id)`, `flag_changed(key, value)`, `objective_changed(text)`, `npc_state_changed(npc_name, state_name, config)`, `world_state_changed(key, value)`, `npc_interacted(npc_name, npc)`

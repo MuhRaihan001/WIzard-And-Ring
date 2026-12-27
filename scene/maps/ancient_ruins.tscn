@@ -1,10 +1,11 @@
-[gd_scene load_steps=15 format=4]
+[gd_scene load_steps=16 format=4 uid="uid://few1yytp1pxw"]
 
 [ext_resource type="Texture2D" uid="uid://c8cvuf7glilo5" path="res://assets/map/ground.png" id="1_ground"]
-[ext_resource type="Script" path="res://scripts/src/system/map_portal.gd" id="2_portal"]
+[ext_resource type="Script" uid="uid://crfpnonsiha5t" path="res://scripts/src/system/map_portal.gd" id="2_portal"]
 [ext_resource type="PackedScene" path="res://entity/enemy/goblin.tscn" id="3_goblin"]
 [ext_resource type="PackedScene" path="res://entity/enemy/golem.tscn" id="4_golem"]
 [ext_resource type="PackedScene" path="res://entity/enemy/boss_venuz.tscn" id="5_boss"]
+[ext_resource type="PackedScene" path="res://entity/enemy/frost_wolf.tscn" id="6_cdoln"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_v"]
 texture = ExtResource("1_ground")
@@ -147,14 +148,14 @@ texture = ExtResource("1_ground")
 physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_s")
 
+[sub_resource type="RectangleShape2D" id="Rect_portal"]
+size = Vector2(80, 24)
+
 [sub_resource type="RectangleShape2D" id="Rect_h"]
 size = Vector2(1152, 32)
 
 [sub_resource type="RectangleShape2D" id="Rect_v"]
 size = Vector2(32, 736)
-
-[sub_resource type="RectangleShape2D" id="Rect_portal"]
-size = Vector2(80, 24)
 
 [node name="AncientRuins" type="Node2D"]
 y_sort_enabled = true
@@ -210,7 +211,6 @@ position = Vector2(576, 24)
 script = ExtResource("2_portal")
 target_map_path = "res://scene/maps/wilderness_map.tscn"
 spawn_position = Vector2(563, 600)
-map_limits = Rect2i(-13, 4, 1152, 736)
 location_title = "Outer Forest"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ToWildernessPortal"]
@@ -233,3 +233,9 @@ shape = SubResource("Rect_v")
 [node name="EastWall" type="CollisionShape2D" parent="MapBounds"]
 position = Vector2(1024, 368)
 shape = SubResource("Rect_v")
+
+[node name="FrostWolf" parent="." instance=ExtResource("6_cdoln")]
+position = Vector2(492, 416)
+
+[node name="FrostWolf2" parent="." instance=ExtResource("6_cdoln")]
+position = Vector2(658, 412)
