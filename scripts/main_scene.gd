@@ -42,6 +42,18 @@ func _ready() -> void:
 		rein_char.died.connect(_on_player_died)
 		save_character_location(rein_char, current_map_path, rein_char.global_position, DEFAULT_MAP_LIMITS, "Magician's Village")
 	Camera.set_limits_from_rect(DEFAULT_MAP_LIMITS)
+	call_deferred("_maybe_play_prolog")
+
+
+func _maybe_play_prolog() -> void:
+	# Tunggu 1 frame agar NpcRelation.load_game() (call_deferred) selesai memuat save_data.json
+	await get_tree().process_frame
+	if not is_instance_valid(StoryManager):
+		return
+	if StoryManager.is_playing():
+		return
+	if not StoryManager.is_completed("story_prolog") and not StoryManager.has_flag("prolog_completed"):
+		StoryManager.play("story_prolog")
 
 
 func _get_char_key(ch: BaseCharacter) -> String:

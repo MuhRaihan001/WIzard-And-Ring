@@ -39,6 +39,7 @@ var _choice_vbox: VBoxContainer
 
 
 func _ready() -> void:
+	canvas_layer.layer = 80
 	canvas_layer.visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 

@@ -529,3 +529,7 @@ apply_outcome({
 ```
 
 **Signals `StoryManager`:** `story_started(story_id)`, `story_completed(story_id)`, `story_aborted(story_id)`, `flag_changed(key, value)`, `objective_changed(text)`, `npc_state_changed(npc_name, state_name, config)`, `world_state_changed(key, value)`, `npc_interacted(npc_name, npc)`
+
+### Daftar Story Bawaan (`res://scripts/src/stories/`)
+- `story_prolog` (`story_prolog.gd` + `_prolog_stage.gd`) — Prolog sinematik 5 babak (*The Creator*, *The Gift Becomes a Curse*, *Battle of Rings*, *The First Victor*, *Beyond Time* + Title Card), diputar otomatis oleh `scene/prolog.tscn` atau manual via `StoryManager.play("story_prolog", true)`.
+- `story_ch1_awakening` (`story_ch1_awakening.gd`) — Contoh Chapter 1 lengkap dengan gerakan NPC, pilihan bercabang, ambush monster, dan `apply_outcome(...)`.

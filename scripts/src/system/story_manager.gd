@@ -473,7 +473,7 @@ func apply_all_npc_states_in_scene() -> void:
 func apply_npc_state_to_node(npc: BaseNpc) -> void:
 	if not is_instance_valid(npc):
 		return
-	var key := (npc as VillageNpc).npc_name if npc is VillageNpc else npc.name
+	var key: String = (npc as VillageNpc).npc_name if npc is VillageNpc else String(npc.name)
 	var cfg: Dictionary = {}
 	if _npc_states.has(key):
 		cfg = _npc_states[key]
@@ -636,7 +636,7 @@ func npc_release(npc_name: String) -> void:
 
 func _build_story_ui() -> void:
 	_ui_layer = CanvasLayer.new()
-	_ui_layer.layer = 95
+	_ui_layer.layer = 60
 	add_child(_ui_layer)
 
 	# Fullscreen fade overlay
